@@ -392,7 +392,7 @@ export const ar = {
   'checkin.err': 'تعذّر تسجيل الحضور، حاول مرة أخرى.',
   'nav.myServices': 'خدماتي',
   'account.services': 'خدمات عضويتك',
-  'account.servicesSub': 'استشارة قانونية، مساعدة على الطريق، كونسيرج وغيرها',
+  'account.servicesSub': 'عروض ومكافآت، كونسيرج، ورش وأنشطة',
   'wa.label': 'تواصل معنا',
   'wa.open': 'تواصل معنا عبر واتساب',
   'wa.close': 'إغلاق المحادثة',

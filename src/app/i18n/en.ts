@@ -393,7 +393,7 @@ export const en: Record<StringKey, string> = {
   'checkin.err': "Couldn't check in, please try again.",
   'nav.myServices': 'My services',
   'account.services': 'Your membership services',
-  'account.servicesSub': 'Legal advice, roadside assistance, concierge and more',
+  'account.servicesSub': 'Offers and rewards, concierge, workshops and activities',
   'wa.label': 'Chat with us',
   'wa.open': 'Chat with us on WhatsApp',
   'wa.close': 'Close chat',

@@ -1173,18 +1173,17 @@ ol {
     grid-auto-rows: 290px;
     grid-template-areas:
       "offers offers"
-      "legal logistics"
       "concierge workshops"
-      "roadside activities";
+      "activities activities";
   }
 
   @include up($lg) {
     grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: 290px 290px 300px;
+    grid-template-rows: 290px 290px;
+    // legal, logistics and roadside are hidden for now (git tag with-provider-services)
     grid-template-areas:
-      "legal logistics offers offers"
       "concierge workshops offers offers"
-      "roadside roadside activities activities";
+      "activities activities offers offers";
   }
 }
 
