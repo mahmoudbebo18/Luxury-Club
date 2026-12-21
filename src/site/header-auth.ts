@@ -25,7 +25,7 @@ if (hasSession) {
   });
   // Every other sign-up link ("Register now", "Join us", the hero and privileges buttons) is for
   // visitors only: a member has already joined. Footer links take their list item with them, and
-  // the services page's join band has nothing left to offer without its button.
+  // a join band has nothing left to offer without its button.
   document.querySelectorAll<HTMLElement>('a[href^="/register"]').forEach((a) => {
     (a.closest('.footer-links li') ?? a.closest('.cta-wrap') ?? a).remove();
   });
@@ -34,8 +34,8 @@ if (hasSession) {
 }
 
 if (hasSession) {
-  // Services page: each service gets a button to request it from the member's services page
-  // (activities already has its own button).
+  // Services page (paused for now, see the tag with-member-services): each service gets a button to
+  // request it from the member's services page (activities already has its own button).
   const en = document.documentElement.lang === 'en';
   document.querySelectorAll<HTMLElement>('.service-row[id]').forEach((row) => {
     const body = row.querySelector('.service-row-body');

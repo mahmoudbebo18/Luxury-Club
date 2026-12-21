@@ -4,6 +4,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useT } from '../i18n';
 import { useAuth } from '../auth/AuthProvider';
 import { Icon } from '../components/Icon';
+import { FEATURES } from '../lib/features';
 
 const order = (i: number) => ({ '--i': i }) as CSSProperties;
 const active = ({ isActive }: { isActive: boolean }) => (isActive ? 'is-active' : undefined);
@@ -18,7 +19,6 @@ export function Header({ showLang = true }: { showLang?: boolean }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const home = lang === 'en' ? '/index-en' : '/';
-  const services = lang === 'en' ? '/services-en' : '/services';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -51,6 +51,13 @@ export function Header({ showLang = true }: { showLang?: boolean }) {
     navigate('/login');
   };
 
+  // Member pages in the drawer, numbered after Home and My account; switched off ones are left out.
+  const memberLinks = [
+    FEATURES.services && { to: '/account/services', label: 'nav.myServices' as const },
+    FEATURES.activities && { to: '/account/activities', label: 'nav.activities' as const },
+    FEATURES.ambassador && { to: '/account/ambassador', label: 'nav.ambassador' as const },
+  ].filter((l): l is { to: string; label: 'nav.myServices' | 'nav.activities' | 'nav.ambassador' } => !!l);
+
   const switchLang = () => setLang(lang === 'ar' ? 'en' : 'ar');
 
   return (
@@ -62,10 +69,8 @@ export function Header({ showLang = true }: { showLang?: boolean }) {
           </a>
           <nav className="main-nav" aria-label={t('nav.menu')}>
             <a href={home}>{t('common.home')}</a>
-            {session && !isAdmin ? (
+            {session && !isAdmin && FEATURES.services && (
               <NavLink to="/account/services" className={active}>{t('nav.myServices')}</NavLink>
-            ) : (
-              <a href={services}>{t('nav.services')}</a>
             )}
             {session ? (
               <>
@@ -74,7 +79,7 @@ export function Header({ showLang = true }: { showLang?: boolean }) {
                 ) : (
                   <>
                     <NavLink to="/account" end className={active}>{t('nav.account')}</NavLink>
-                    <NavLink to="/account/activities" className={active}>{t('nav.activities')}</NavLink>
+                    {FEATURES.activities && <NavLink to="/account/activities" className={active}>{t('nav.activities')}</NavLink>}
                   </>
                 )}
                 <NavLink to="/account/profile" className={active}>{t('nav.profile')}</NavLink>
@@ -144,25 +149,21 @@ export function Header({ showLang = true }: { showLang?: boolean }) {
                   <NavLink to="/account" end className={active} style={order(2)}>
                     <span className="num">02</span>{t('nav.account')}<Icon name="arrow" flip />
                   </NavLink>
-                  <NavLink to="/account/services" className={active} style={order(3)}>
-                    <span className="num">03</span>{t('nav.myServices')}<Icon name="arrow" flip />
-                  </NavLink>
-                  <NavLink to="/account/activities" className={active} style={order(4)}>
-                    <span className="num">04</span>{t('nav.activities')}<Icon name="arrow" flip />
-                  </NavLink>
-                  <NavLink to="/account/ambassador" className={active} style={order(5)}>
-                    <span className="num">05</span>{t('nav.ambassador')}<Icon name="arrow" flip />
-                  </NavLink>
+                  {memberLinks.map((l, i) => (
+                    <NavLink key={l.to} to={l.to} className={active} style={order(i + 3)}>
+                      <span className="num">{String(i + 3).padStart(2, '0')}</span>{t(l.label)}<Icon name="arrow" flip />
+                    </NavLink>
+                  ))}
                 </>
               )}
-              <NavLink to="/account/profile" className={active} style={order(6)}>
-                <span className="num">{isAdmin ? '03' : '06'}</span>{t('nav.profile')}<Icon name="arrow" flip />
+              <NavLink to="/account/profile" className={active} style={order(isAdmin ? 3 : memberLinks.length + 3)}>
+                <span className="num">{String(isAdmin ? 3 : memberLinks.length + 3).padStart(2, '0')}</span>{t('nav.profile')}<Icon name="arrow" flip />
               </NavLink>
             </>
           ) : (
             <>
-              <a href={services} style={order(2)}>
-                <span className="num">02</span>{t('nav.services')}<Icon name="arrow" flip />
+              <a href={`${home}#privileges`} style={order(2)}>
+                <span className="num">02</span>{t('nav.privileges')}<Icon name="arrow" flip />
               </a>
               <a href={`${home}#join`} style={order(3)}>
                 <span className="num">03</span>{t('nav.join')}<Icon name="arrow" flip />

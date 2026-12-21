@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { FEATURES } from './lib/features';
 import { LangProvider, useT } from './i18n';
 import { AuthProvider, RequireAdmin, RequireAuth, RequireMember } from './auth/AuthProvider';
 import { ToastProvider } from './components/Toast';
@@ -71,10 +72,10 @@ export function App() {
                   <Route element={<AppLayout />}>
                     <Route path="/account" element={<RequireMember><Dashboard /></RequireMember>} />
                     <Route path="/account/profile" element={<RequireAuth><Profile /></RequireAuth>} />
-                    <Route path="/account/activities" element={<RequireMember><MemberActivities /></RequireMember>} />
-                    <Route path="/account/services" element={<RequireMember><MemberServices /></RequireMember>} />
-                    <Route path="/account/ambassador" element={<RequireMember><Ambassador /></RequireMember>} />
-                    <Route path="/account/checkin/:id" element={<RequireMember><Checkin /></RequireMember>} />
+                    <Route path="/account/activities" element={FEATURES.activities ? <RequireMember><MemberActivities /></RequireMember> : <Navigate to="/account" replace />} />
+                    <Route path="/account/services" element={FEATURES.services ? <RequireMember><MemberServices /></RequireMember> : <Navigate to="/account" replace />} />
+                    <Route path="/account/ambassador" element={FEATURES.ambassador ? <RequireMember><Ambassador /></RequireMember> : <Navigate to="/account" replace />} />
+                    <Route path="/account/checkin/:id" element={FEATURES.activities ? <RequireMember><Checkin /></RequireMember> : <Navigate to="/account" replace />} />
                     <Route path="/m" element={<ManualEntry />} />
                     <Route path="/m/:code" element={<MemberCheck />} />
                     <Route path="/app" element={<Navigate to="/account" replace />} />

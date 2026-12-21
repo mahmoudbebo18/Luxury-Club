@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { Alert, TextField } from '../../components/Field';
 import { Icon } from '../../components/Icon';
+import { FEATURES } from '../../lib/features';
 import { Modal } from '../../components/Modal';
 import { EmptyState, ErrorState } from '../../components/States';
 import { PageLoader, Spinner } from '../../components/PageLoader';
@@ -110,7 +111,7 @@ export default function MemberCheck() {
   const { t, lang } = useT();
   const queryClient = useQueryClient();
   const { profile, isAdmin } = useAuth();
-  const canCheckIn = isAdmin || !!profile?.is_ambassador;
+  const canCheckIn = FEATURES.activities && (isAdmin || !!profile?.is_ambassador);
   const [device, setDevice] = useState<Device | null>(readDevice);
   const [selected, setSelected] = useState<CardCoupon | null>(null);
   const [pin, setPin] = useState('');

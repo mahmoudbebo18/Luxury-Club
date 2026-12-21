@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../auth/AuthProvider';
 import { AdminTitle, StatCard } from './AdminLayout';
 import { Icon } from '../../components/Icon';
+import { FEATURES } from '../../lib/features';
 import { Badge } from '../../components/StatusBadge';
 import { ErrorState, EmptyState, Skeleton } from '../../components/States';
 import { formatDateTime, formatMoney } from '../../lib/format';
@@ -147,7 +148,7 @@ export default function Overview() {
             </motion.section>
           </div>
 
-          <motion.section className="surface" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+          {FEATURES.activities && <motion.section className="surface" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
             <div className="surface-head">
               <h2><Icon name="trophy" />الأنشطة القادمة</h2>
               <Link className="text-more" to="/admin/activities">كل الأنشطة</Link>
@@ -174,9 +175,9 @@ export default function Overview() {
                 })}
               </ul>
             )}
-          </motion.section>
+          </motion.section>}
 
-          {s.ambassador_pending > 0 && (
+          {FEATURES.ambassador && s.ambassador_pending > 0 && (
             <Link to="/admin/ambassadors" className="adm-note">
               <Icon name="sparkle" />
               <span><b>{n(s.ambassador_pending)}</b> طلب جديد للانضمام كسفير بانتظار مراجعتك.</span>
@@ -185,8 +186,8 @@ export default function Overview() {
           )}
 
           <div className="quick">
-            <Link to="/admin/activities" className="quick-item"><Icon name="trophy" /><span><strong>الأنشطة ({n(s.activities_upcoming ?? 0)} قادمة)</strong><small>بطولات، مقاعد، مسجلون، حضور</small></span></Link>
-            <Link to="/admin/ambassadors" className="quick-item"><Icon name="sparkle" /><span><strong>السفراء ({n(s.ambassadors ?? 0)})</strong><small>الطلبات والإحالات</small></span></Link>
+            {FEATURES.activities && <Link to="/admin/activities" className="quick-item"><Icon name="trophy" /><span><strong>الأنشطة ({n(s.activities_upcoming ?? 0)} قادمة)</strong><small>بطولات، مقاعد، مسجلون، حضور</small></span></Link>}
+            {FEATURES.ambassador && <Link to="/admin/ambassadors" className="quick-item"><Icon name="sparkle" /><span><strong>السفراء ({n(s.ambassadors ?? 0)})</strong><small>الطلبات والإحالات</small></span></Link>}
             <Link to="/admin/members" className="quick-item"><Icon name="users" /><span><strong>إدارة الأعضاء</strong><small>بحث، تجديد، إيقاف، تصدير</small></span></Link>
             <Link to="/admin/partners" className="quick-item"><Icon name="store" /><span><strong>الكافيهات</strong><small>إضافة كافيه ورقمه السري</small></span></Link>
             <Link to="/admin/settings" className="quick-item"><Icon name="file" /><span><strong>قوالب الرسائل</strong><small>الترحيب والكوبونات والتنبيهات</small></span></Link>

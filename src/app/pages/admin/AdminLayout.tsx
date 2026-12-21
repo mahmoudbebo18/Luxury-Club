@@ -9,6 +9,7 @@ import { PageLoader } from '../../components/PageLoader';
 import { LangProvider } from '../../i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { Icon } from '../../components/Icon';
+import { FEATURES } from '../../lib/features';
 
 const links = [
   { to: '/admin', label: 'الرئيسية', icon: 'chart', end: true },
@@ -17,8 +18,8 @@ const links = [
   { to: '/admin/coupons', label: 'الكوبونات', icon: 'ticket' },
   { to: '/admin/redemptions', label: 'سجل الصرف', icon: 'history' },
   { to: '/admin/services', label: 'الخدمات', icon: 'concierge' },
-  { to: '/admin/activities', label: 'الأنشطة', icon: 'trophy' },
-  { to: '/admin/ambassadors', label: 'السفراء', icon: 'sparkle', badge: 'applications' as const },
+  ...(FEATURES.activities ? [{ to: '/admin/activities', label: 'الأنشطة', icon: 'trophy' }] : []),
+  ...(FEATURES.ambassador ? [{ to: '/admin/ambassadors', label: 'السفراء', icon: 'sparkle', badge: 'applications' as const }] : []),
   { to: '/admin/emails', label: 'المراسلات', icon: 'mail', badge: 'queue' as const },
   { to: '/admin/settings', label: 'الإعدادات', icon: 'settings' },
 ];

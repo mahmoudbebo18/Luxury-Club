@@ -11,16 +11,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://dasman.the-luxury-club.com/index-en" />
   </url>
   <url>
-    <loc>https://dasman.the-luxury-club.com/services</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://dasman.the-luxury-club.com/services" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://dasman.the-luxury-club.com/services-en" />
-  </url>
-  <url>
-    <loc>https://dasman.the-luxury-club.com/services-en</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://dasman.the-luxury-club.com/services" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://dasman.the-luxury-club.com/services-en" />
-  </url>
-  <url>
     <loc>https://dasman.the-luxury-club.com/terms</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://dasman.the-luxury-club.com/terms" />
     <xhtml:link rel="alternate" hreflang="en" href="https://dasman.the-luxury-club.com/terms-en" />

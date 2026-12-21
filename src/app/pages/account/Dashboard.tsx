@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/States';
 import { PageLoader, Spinner } from '../../components/PageLoader';
 import { daysLeft, formatDate, formatDateTime, formatMoney, memberLabel, statusOf } from '../../lib/format';
 import type { MemberActivity } from '../../lib/activities';
+import { FEATURES } from '../../lib/features';
 
 type MyCoupon = {
   id: string;
@@ -54,6 +55,7 @@ export default function Dashboard() {
       if (error) throw error;
       return (data ?? []) as unknown as MemberActivity[];
     },
+    enabled: FEATURES.activities,
   });
   const nextActivity = activities.data
     ?.filter((a) => a.registration_id && a.state !== 'cancelled' && new Date(a.ends_at ?? a.starts_at) > new Date())
@@ -209,24 +211,24 @@ export default function Dashboard() {
                 <Icon name="arrow" className="icon-flip dash-link-arrow" />
               </Link>
             )}
-            <Link className="dash-link dash-link--gold" to="/account/services">
+            {FEATURES.services && <Link className="dash-link dash-link--gold" to="/account/services">
               <span className="dash-stat-icon"><Icon name="concierge" /></span>
               <span>{t('account.services')}<small>{t('account.servicesSub')}</small></span>
               <Icon name="arrow" className="icon-flip dash-link-arrow" />
-            </Link>
-            <Link className="dash-link" to="/account/activities">
+            </Link>}
+            {FEATURES.activities && <Link className="dash-link" to="/account/activities">
               <span className="dash-stat-icon"><Icon name="trophy" /></span>
               <span>{t('account.activities')}<small>{t('account.activitiesSub')}</small></span>
               <Icon name="arrow" className="icon-flip dash-link-arrow" />
-            </Link>
-            <Link className="dash-link" to="/account/ambassador">
+            </Link>}
+            {FEATURES.ambassador && <Link className="dash-link" to="/account/ambassador">
               <span className="dash-stat-icon"><Icon name="sparkle" /></span>
               <span>
                 {profile.is_ambassador ? t('account.ambassadorMine') : t('account.ambassador')}
                 <small>{profile.is_ambassador ? t('account.ambassadorMineSub') : t('account.ambassadorSub')}</small>
               </span>
               <Icon name="arrow" className="icon-flip dash-link-arrow" />
-            </Link>
+            </Link>}
             <Link className="dash-link" to="/account/profile">
               <span className="dash-stat-icon"><Icon name="user" /></span>
               <span>{t('account.editProfile')}</span>

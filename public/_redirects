@@ -1,3 +1,8 @@
+# Services page paused (client request, 21 Dec 2026; the page is in the git tag with-member-services)
+/services      /#privileges         302
+/services-en   /index-en#privileges 302
+/services.html /#privileges         302
+/services-en.html /index-en#privileges 302
 /login       /app  200
 /register    /app  200
 /forgot      /app  200

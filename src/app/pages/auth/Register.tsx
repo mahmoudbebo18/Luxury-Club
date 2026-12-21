@@ -12,6 +12,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { Alert, Checkbox, PasswordField, TextArea, TextField, FieldMessage } from '../../components/Field';
 import { Combobox } from '../../components/Combobox';
 import { Icon } from '../../components/Icon';
+import { FEATURES } from '../../lib/features';
 import { PasswordStrength } from '../../components/PasswordStrength';
 import { Spinner } from '../../components/PageLoader';
 import { PHONE_RE, STUDY_YEARS, UNIVERSITIES, cleanPhone, passwordChecks } from '../../lib/options';
@@ -50,7 +51,7 @@ export default function Register() {
   const [doneEmail, setDoneEmail] = useState<string | null>(null);
   const [status, setStatus] = useState<{ text: string; exists?: boolean } | null>(null);
   const [linkRef] = useState(referralCode);
-  const [hasRef, setHasRef] = useState(!!linkRef);
+  const [hasRef, setHasRef] = useState(FEATURES.ambassador && !!linkRef);
   const [ref, setRef] = useState(linkRef);
   const [refTouched, setRefTouched] = useState(!!linkRef);
   // Result per code, so a late answer for an older code can't overwrite the current one. 'unknown' when
@@ -253,7 +254,7 @@ export default function Register() {
         <AnimatePresence mode="wait" custom={dir} initial={false}>
           {step === 1 ? (
             <motion.div key="s1" className="ui-form" custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
-              {linkRef && inviteField}
+              {FEATURES.ambassador && linkRef && inviteField}
               <TextField label={t('reg.name')} icon="user" autoComplete="name" placeholder={t('reg.namePh')} error={e.full_name?.message} {...register('full_name')} />
               <TextField
                 label={t('common.email')}
@@ -290,7 +291,7 @@ export default function Register() {
                 error={e.confirm?.message}
                 {...register('confirm')}
               />
-              {!linkRef && inviteField}
+              {FEATURES.ambassador && !linkRef && inviteField}
               <button type="button" className="btn btn-primary btn-block btn-lg" onClick={goNext}>
                 {t('common.next')}
                 <Icon name="arrow" className="icon-flip" />
