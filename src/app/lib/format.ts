@@ -65,9 +65,15 @@ export function formatMoney(value: number | string) {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-export type MembershipStatus = 'active' | 'expired' | 'suspended';
+/** pending: never paid yet. unpaid: stopped for a late installment (same rules as membership_status in SQL). */
+export type MembershipStatus = 'active' | 'expired' | 'suspended' | 'pending' | 'unpaid';
 
-export function statusOf(p: { is_active: boolean; expires_at: string }): MembershipStatus {
+/** The two payment states reuse the colours of expired and suspended. */
+export const statusTone = (s: MembershipStatus) => (s === 'pending' ? 'expired' : s === 'unpaid' ? 'suspended' : s);
+
+export function statusOf(p: { is_active: boolean; expires_at: string; joined_at: string; paid_until: string | null }): MembershipStatus {
   if (!p.is_active) return 'suspended';
-  return new Date(p.expires_at) <= new Date() ? 'expired' : 'active';
+  if (new Date(p.expires_at) <= new Date(p.joined_at)) return 'pending';
+  if (new Date(p.expires_at) <= new Date()) return 'expired';
+  return p.paid_until && new Date(p.paid_until) <= new Date() ? 'unpaid' : 'active';
 }

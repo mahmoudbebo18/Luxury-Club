@@ -182,6 +182,8 @@ export default function Members() {
             { value: 'active', label: 'سارية' },
             { value: 'expired', label: 'منتهية' },
             { value: 'suspended', label: 'موقوفة' },
+            { value: 'pending', label: 'بانتظار الدفع' },
+            { value: 'unpaid', label: 'قسط متأخر' },
           ]}
         />
         <Dropdown

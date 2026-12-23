@@ -2,7 +2,7 @@
 import { forwardRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useT } from '../i18n';
-import { formatDate, memberLabel, statusOf } from '../lib/format';
+import { formatDate, memberLabel, statusOf, statusTone } from '../lib/format';
 import type { Profile } from '../auth/AuthProvider';
 
 export function scanUrl(code: string) {
@@ -13,7 +13,7 @@ export const MembershipCard = forwardRef<HTMLDivElement, { profile: Profile }>(f
   const { t, lang } = useT();
   const status = statusOf(profile);
   return (
-    <div className={`mcard mcard--${status}`} ref={ref}>
+    <div className={`mcard mcard--${statusTone(status)}`} ref={ref}>
       <div className="mcard-sheen" aria-hidden="true" />
       <div className="mcard-main">
         <div className="mcard-top">
@@ -21,7 +21,7 @@ export const MembershipCard = forwardRef<HTMLDivElement, { profile: Profile }>(f
           {profile.is_trial && status === 'active' ? (
             <span className="mcard-status mcard-status--trial">{t('status.trial')}</span>
           ) : (
-            <span className={`mcard-status mcard-status--${status}`}>{t(`status.${status}`)}</span>
+            <span className={`mcard-status mcard-status--${statusTone(status)}`}>{t(`status.${status}`)}</span>
           )}
         </div>
         <div className="mcard-name">
@@ -35,7 +35,7 @@ export const MembershipCard = forwardRef<HTMLDivElement, { profile: Profile }>(f
           </div>
           <div>
             <dt>{t('card.expires')}</dt>
-            <dd>{formatDate(profile.expires_at, lang)}</dd>
+            <dd>{status === 'pending' ? '—' : formatDate(profile.expires_at, lang)}</dd>
           </div>
         </dl>
       </div>

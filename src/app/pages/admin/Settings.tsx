@@ -18,13 +18,23 @@ import { emailKind, kindOrder } from '../../lib/emailKinds';
 type Template = Tables<'email_templates'>;
 
 const ACTIVITY_KINDS = ['activity_registered', 'activity_team_added', 'activity_reminder', 'registration_cancelled', 'activity_cancelled', 'admin_activity_registration'];
-const ADMIN_KINDS = ['admin_activity_registration', 'ambassador_request'];
+const ADMIN_KINDS = ['admin_activity_registration', 'ambassador_request', 'admin_payment'];
+const DUE_KINDS = ['installment_due', 'installment_late', 'installment_stopped'];
 
 const VARS: { key: string; label: string; sample: string; only?: string[] }[] = [
   { key: 'name', label: 'اسم العضو', sample: 'محمد العتيبي' },
   { key: 'member_no', label: 'رقم العضوية', sample: 'DSM-0042' },
   { key: 'expires_at', label: 'تاريخ الانتهاء', sample: '21 أكتوبر 2027' },
   { key: 'account_url', label: 'رابط الحساب', sample: 'https://dasman.the-luxury-club.com/account' },
+  { key: 'checkout_url', label: 'رابط صفحة الاشتراك', sample: 'https://dasman.the-luxury-club.com/account/billing', only: ['welcome_pending', 'activate_reminder', 'expiry_30', 'expired'] },
+  { key: 'amount', label: 'المبلغ', sample: '99', only: [...DUE_KINDS, 'payment_receipt', 'admin_payment'] },
+  { key: 'due_date', label: 'موعد القسط', sample: '23 يناير 2027', only: DUE_KINDS },
+  { key: 'stop_date', label: 'آخر يوم في المهلة', sample: '2 فبراير 2027', only: DUE_KINDS },
+  { key: 'installment_no', label: 'رقم القسط', sample: '2', only: DUE_KINDS },
+  { key: 'pay_url', label: 'رابط الدفع', sample: 'https://dasman.the-luxury-club.com/pay/…', only: DUE_KINDS },
+  { key: 'order_no', label: 'رقم الطلب', sample: 'DS-2026-00001', only: ['payment_receipt', 'admin_payment'] },
+  { key: 'next_line', label: 'سطر القسط القادم', sample: 'القسط القادم: 99 ريال في 23 يناير 2027.', only: ['payment_receipt'] },
+  { key: 'plan_label', label: 'نوع الدفعة', sample: 'قسط شهري', only: ['admin_payment'] },
   { key: 'coupon_title', label: 'عنوان الكوبون', sample: 'خصم 50 ريال على أي طلب', only: ['coupon'] },
   { key: 'coupon_value', label: 'قيمة الكوبون', sample: '50', only: ['coupon'] },
   { key: 'partner', label: 'الكافيه', sample: 'كافيه الورد', only: ['coupon'] },
@@ -53,7 +63,7 @@ const VARS: { key: string; label: string; sample: string; only?: string[] }[] = 
 const fillSample = (html: string) => VARS.reduce((s, v) => s.replaceAll(`{{${v.key}}}`, v.sample), html);
 
 export default function Settings() {
-  const [tab, setTab] = useState<'membership' | 'templates' | 'sender'>('membership');
+  const [tab, setTab] = useState<'membership' | 'payments' | 'templates' | 'sender'>('membership');
   const data = useQuery({
     queryKey: ['admin', 'settings'],
     queryFn: async () => {
@@ -69,13 +79,14 @@ export default function Settings() {
 
   return (
     <>
-      <AdminTitle title="الإعدادات" lead="مدة العضوية، وقوالب الرسائل التلقائية، وبيانات المرسل." />
+      <AdminTitle title="الإعدادات" lead="مدة العضوية، والأسعار والأقساط، وقوالب الرسائل التلقائية، وبيانات المرسل." />
       <div className="settings-tabs">
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
             { value: 'membership', label: 'العضوية', icon: 'calendar' },
+            { value: 'payments', label: 'الدفع والأقساط', icon: 'wallet' },
             { value: 'templates', label: 'قوالب الرسائل', icon: 'file' },
             { value: 'sender', label: 'المرسل', icon: 'mail' },
           ]}
@@ -87,6 +98,8 @@ export default function Settings() {
         <ErrorState message="تعذّر تحميل الإعدادات." onRetry={() => data.refetch()} />
       ) : tab === 'membership' ? (
         <Membership settings={data.data.settings} />
+      ) : tab === 'payments' ? (
+        <PaymentSettings settings={data.data.settings} />
       ) : tab === 'templates' ? (
         <Templates initial={data.data.templates} />
       ) : (
@@ -256,7 +269,7 @@ function Sender({ settings }: { settings: Tables<'app_settings'> }) {
           dir="ltr"
           value={form.notify_email}
           onChange={(e) => setForm({ ...form, notify_email: e.target.value })}
-          hint="يصله بريد مع كل تسجيل في نشاط وكل طلب سفير. اتركه فارغًا لإيقاف التنبيهات."
+          hint="يصله بريد مع كل دفعة جديدة وكل تسجيل في نشاط أو طلب سفير. اتركه فارغًا لإيقاف التنبيهات."
         />
       </div>
       <div className="tpl-actions">
@@ -319,14 +332,77 @@ function Membership({ settings }: { settings: Tables<'app_settings'> }) {
           hint="لا تُرسل لعضوية بدأت داخل مدة التذكير."
         />
       </div>
-      {d < 365 && (
+      {settings.payments_open ? (
         <div className="adm-note">
           <Icon name="info" />
-          <span>بعد انتهاء المدة تصبح العضوية «منتهية» وتختفي الكوبونات. إلى أن يُربط الدفع (المرحلة الثانية) يكون التجديد يدويًا من ملف العضو.</span>
+          <span>الدفع مفتوح للأعضاء، فلا توجد مدة مجانية: عضوية المسجل الجديد تبدأ مع أول دفعة. المدة هنا لا تُستخدم الآن.</span>
+        </div>
+      ) : d < 365 && (
+        <div className="adm-note">
+          <Icon name="info" />
+          <span>بعد انتهاء المدة تصبح العضوية «منتهية» وتختفي الكوبونات. إلى أن يُفتح الدفع للأعضاء يكون التجديد يدويًا من ملف العضو.</span>
         </div>
       )}
       <div className="tpl-actions">
         <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy || !changed || !valid}>
+          {busy ? <Spinner small /> : <><Icon name="check" />حفظ</>}
+        </button>
+      </div>
+    </motion.section>
+  );
+}
+
+/** "7، 3, 1" → [7, 3, 1] (Arabic or Latin commas); null when something isn't a whole number in range. */
+function parseDays(text: string, max: number) {
+  const parts = text.split(/[,،\s]+/).filter(Boolean).map(Number);
+  return parts.every((x) => Number.isInteger(x) && x >= 0 && x <= max) ? [...new Set(parts)].sort((a, b) => b - a) : null;
+}
+
+function PaymentSettings({ settings }: { settings: Tables<'app_settings'> }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const initial = {
+    annual: String(settings.price_annual),
+    monthly: String(settings.price_monthly),
+    grace: String(settings.grace_days),
+    before: settings.pay_remind_before.join('، '),
+    after: settings.pay_remind_after.join('، '),
+  };
+  const [form, setForm] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
+  const changed = (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k] !== initial[k]);
+
+  const save = async () => {
+    const annual = Number(form.annual), monthly = Number(form.monthly), grace = Number(form.grace);
+    const before = parseDays(form.before, 27);
+    const after = parseDays(form.after, 60);
+    if (!(annual > 0) || !(monthly > 0)) return toast('اكتب أسعارًا صحيحة.', 'error');
+    if (!form.grace.trim() || !Number.isInteger(grace) || grace < 0 || grace > 60) return toast('المهلة من 0 إلى 60 يومًا.', 'error');
+    if (!before?.length) return toast('اكتب أيام التذكير قبل الموعد، من 0 إلى 27.', 'error');
+    if (!after || after.some((x) => x < 1 || x > grace)) return toast('أيام التذكير بعد الموعد يجب أن تكون داخل المهلة.', 'error');
+    setBusy(true);
+    const { error } = await supabase.from('app_settings')
+      .update({ price_annual: annual, price_monthly: monthly, grace_days: grace, pay_remind_before: before, pay_remind_after: after.reverse() }).eq('id', 1);
+    setBusy(false);
+    if (error) return toast('تعذّر الحفظ.', 'error');
+    toast('تم حفظ إعدادات الدفع.');
+    queryClient.invalidateQueries({ queryKey: ['admin'] });
+  };
+
+  return (
+    <motion.section className="surface sender" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+      <h2 className="surface-title"><Icon name="wallet" />الأسعار والأقساط</h2>
+      <p className="surface-lead">{settings.payments_open ? 'الدفع مفتوح للأعضاء.' : 'الدفع مقفول للأعضاء حاليًا.'} السعر الجديد يسري على الاشتراكات الجديدة فقط، والأقساط القائمة تبقى بقيمتها.</p>
+      <div className="ui-grid">
+        <TextField label="سعر السنة (ريال)" icon="wallet" type="number" min={1} dir="ltr" inputMode="decimal" value={form.annual} onChange={set('annual')} hint="شامل الضريبة. غيّره في صفحة الشروط أيضًا." />
+        <TextField label="القسط الشهري (ريال)" icon="calendar" type="number" min={1} dir="ltr" inputMode="decimal" value={form.monthly} onChange={set('monthly')} hint="12 قسطًا، شامل الضريبة." />
+        <TextField label="المهلة بعد الموعد (أيام)" icon="clock" full type="number" min={0} max={60} dir="ltr" inputMode="numeric" value={form.grace} onChange={set('grace')} hint="بعدها تتوقف العضوية، وتعود تلقائيًا عند الدفع." />
+        <TextField label="التذكير قبل الموعد (أيام)" icon="bell" dir="ltr" value={form.before} onChange={set('before')} hint="0 يعني يوم القسط نفسه." />
+        <TextField label="التذكير بعد الموعد (أيام)" icon="bell" dir="ltr" value={form.after} onChange={set('after')} hint="خلال المهلة. ويصل بريد عند الإيقاف." />
+      </div>
+      <div className="tpl-actions">
+        <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy || !changed}>
           {busy ? <Spinner small /> : <><Icon name="check" />حفظ</>}
         </button>
       </div>

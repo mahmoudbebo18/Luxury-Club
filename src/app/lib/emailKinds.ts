@@ -5,6 +5,13 @@ export type EmailKind = { kind: string; label: string; icon: string; when: strin
 
 export const EMAIL_KINDS: EmailKind[] = [
   { kind: 'welcome', label: 'ترحيب', icon: 'sparkle', when: 'بعد تأكيد العضو لبريده' },
+  { kind: 'welcome_pending', label: 'ترحيب قبل الدفع', icon: 'sparkle', when: 'بعد تأكيد البريد، لمن لم يدفع بعد' },
+  { kind: 'activate_reminder', label: 'تذكير بالتفعيل', icon: 'bell', when: 'بعد يوم وثلاثة أيام من التسجيل بدون دفع' },
+  { kind: 'payment_receipt', label: 'إيصال الدفع', icon: 'wallet', when: 'بعد كل دفعة' },
+  { kind: 'installment_due', label: 'قسط قادم', icon: 'calendar', when: 'قبل موعد القسط، حسب أيام التذكير' },
+  { kind: 'installment_late', label: 'قسط متأخر', icon: 'clock', when: 'خلال المهلة بعد موعد القسط' },
+  { kind: 'installment_stopped', label: 'إيقاف لعدم الدفع', icon: 'lock', when: 'بعد انتهاء المهلة، ثم كل 30 يومًا' },
+  { kind: 'admin_payment', label: 'للإدارة: دفعة جديدة', icon: 'bell', when: 'للإدارة مع كل دفعة', toAdmin: true },
   { kind: 'coupon', label: 'كوبون جديد', icon: 'ticket', when: 'عند توزيع كوبون على العضو' },
   { kind: 'expiry_30', label: 'قبل الانتهاء', icon: 'clock', when: 'قبل انتهاء العضوية بعدد أيام التذكير' },
   { kind: 'expired', label: 'انتهاء العضوية', icon: 'alert', when: 'يوم انتهاء العضوية' },

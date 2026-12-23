@@ -7,7 +7,8 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../types/database';
 import { PageLoader } from '../components/PageLoader';
 
-export type Profile = Tables<'profiles'>;
+// membership_status is a computed column that select('*') doesn't return.
+export type Profile = Omit<Tables<'profiles'>, 'membership_status'>;
 
 type Ctx = {
   session: Session | null;

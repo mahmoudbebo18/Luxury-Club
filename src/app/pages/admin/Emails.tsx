@@ -183,7 +183,7 @@ export default function Emails() {
           <div className="ui-field">
             <span className="ui-label">الحالة</span>
             <Dropdown block icon="filter" placeholder="كل الأعضاء" value={filter.status ?? ''} onChange={(v) => setFilter({ ...filter, status: v as MemberFilter['status'] })}
-              options={[{ value: '', label: 'كل الأعضاء' }, { value: 'active', label: 'الساريون' }, { value: 'expired', label: 'المنتهية عضويتهم' }, { value: 'suspended', label: 'الموقوفون' }]} />
+              options={[{ value: '', label: 'كل الأعضاء' }, { value: 'active', label: 'الساريون' }, { value: 'expired', label: 'المنتهية عضويتهم' }, { value: 'suspended', label: 'الموقوفون' }, { value: 'pending', label: 'بانتظار الدفع' }, { value: 'unpaid', label: 'الموقوفون لقسط متأخر' }]} />
           </div>
           <div className="ui-field">
             <span className="ui-label">الجامعة</span>

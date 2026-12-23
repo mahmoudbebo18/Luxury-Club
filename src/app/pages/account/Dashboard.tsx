@@ -13,9 +13,10 @@ import { Tabs } from '../../components/Tabs';
 import { useToast } from '../../components/Toast';
 import { EmptyState, ErrorState, Skeleton } from '../../components/States';
 import { PageLoader, Spinner } from '../../components/PageLoader';
-import { daysLeft, formatDate, formatDateTime, formatMoney, memberLabel, statusOf } from '../../lib/format';
+import { daysLeft, formatDate, formatDateTime, formatMoney, memberLabel, statusOf, statusTone } from '../../lib/format';
 import type { MemberActivity } from '../../lib/activities';
 import { FEATURES } from '../../lib/features';
+import { nextDue, useMyBilling, usePaymentOptions } from '../../lib/billing';
 
 type MyCoupon = {
   id: string;
@@ -70,6 +71,9 @@ export default function Dashboard() {
     },
   });
 
+  const options = usePaymentOptions();
+  const billing = useMyBilling();
+
   // /account#coupons (from the offers service) lands on the coupons once they are drawn.
   const location = useLocation();
   useEffect(() => {
@@ -106,10 +110,13 @@ export default function Dashboard() {
     used: { text: t('coupons.emptyUsed') },
     expired: { text: t('coupons.emptyExpired') },
   };
+  const canPay = !!options.data?.can_pay;
+  const due = nextDue(billing.data?.installments ?? []);
   const trial = profile.is_trial && status === 'active';
   // Share of the current period left (a 14-day trial fills the ring the same way a year does).
   const span = Math.max(1, Math.round((new Date(profile.expires_at).getTime() - new Date(profile.joined_at).getTime()) / 86_400_000));
-  const ring = Math.min(1, left / span);
+  const period = trial ? span : Math.min(span, 365);
+  const ring = Math.min(1, left / period);
 
   return (
     <div className="container page">
@@ -164,15 +171,32 @@ export default function Dashboard() {
               </div>
             </motion.div>
           ) : (
-            <motion.div className={`dash-alert dash-alert--${status}`} {...rise(2)}>
+            <motion.div className={`dash-alert dash-alert--${statusTone(status)}`} {...rise(2)}>
               <Icon name="alert" />
               <div>
                 <strong>{t(`status.${status}`)}</strong>
-                <p>{status === 'expired' ? t('account.expiredNote') : t('account.suspendedNote')}</p>
+                <p>{canPay && status !== 'suspended' ? t(`account.${status}Pay` as 'account.expiredPay') : status === 'suspended' ? t('account.suspendedNote') : t('account.expiredNote')}</p>
+                {canPay && status !== 'suspended' && (
+                  <Link className="btn btn-sm btn-gold" to="/account/billing">
+                    <Icon name="wallet" />
+                    {t(status === 'unpaid' ? 'account.payDue' : 'account.activate')}
+                  </Link>
+                )}{' '}
                 <a className="btn btn-sm btn-ghost" href="https://wa.me/966558103228" target="_blank" rel="noopener">
                   <Icon name="whatsapp" />
                   {t('account.contact')}
                 </a>
+              </div>
+            </motion.div>
+          )}
+
+          {status === 'active' && due && due.days <= 7 && (
+            <motion.div className="dash-alert dash-alert--expired" {...rise(3)}>
+              <Icon name="wallet" />
+              <div>
+                <strong>{due.days < 0 ? t('bill.late') : due.days === 0 ? t('bill.today') : t('bill.next')}: {formatMoney(due.amount)} {t('common.sar')}</strong>
+                <p>{t('bill.dueOn', { date: formatDate(due.date, lang) })}</p>
+                <Link className="btn btn-sm btn-gold" to="/account/billing"><Icon name="wallet" />{t('bill.payNow')}</Link>
               </div>
             </motion.div>
           )}
@@ -227,6 +251,11 @@ export default function Dashboard() {
                 {profile.is_ambassador ? t('account.ambassadorMine') : t('account.ambassador')}
                 <small>{profile.is_ambassador ? t('account.ambassadorMineSub') : t('account.ambassadorSub')}</small>
               </span>
+              <Icon name="arrow" className="icon-flip dash-link-arrow" />
+            </Link>}
+            {(canPay || !!billing.data?.subscription) && <Link className="dash-link" to="/account/billing">
+              <span className="dash-stat-icon"><Icon name="wallet" /></span>
+              <span>{t('bill.title')}<small>{t('bill.linkSub')}</small></span>
               <Icon name="arrow" className="icon-flip dash-link-arrow" />
             </Link>}
             <Link className="dash-link" to="/account/profile">

@@ -18,6 +18,8 @@ const Register = lazy(() => import('./pages/auth/Register'));
 const Forgot = lazy(() => import('./pages/auth/Forgot'));
 const Reset = lazy(() => import('./pages/auth/Reset'));
 const Dashboard = lazy(() => import('./pages/account/Dashboard'));
+const Billing = lazy(() => import('./pages/account/Billing'));
+const PaymentResult = lazy(() => import('./pages/account/PaymentResult'));
 const Profile = lazy(() => import('./pages/account/Profile'));
 const MemberActivities = lazy(() => import('./pages/account/Activities'));
 const MemberServices = lazy(() => import('./pages/account/Services'));
@@ -36,6 +38,7 @@ const ActivityDetail = lazy(() => import('./pages/admin/ActivityDetail'));
 const Ambassadors = lazy(() => import('./pages/admin/Ambassadors'));
 const AdminServices = lazy(() => import('./pages/admin/Services'));
 const Emails = lazy(() => import('./pages/admin/Emails'));
+const Payments = lazy(() => import('./pages/admin/Payments'));
 const Settings = lazy(() => import('./pages/admin/Settings'));
 
 function NotFound() {
@@ -71,6 +74,8 @@ export function App() {
                   </Route>
                   <Route element={<AppLayout />}>
                     <Route path="/account" element={<RequireMember><Dashboard /></RequireMember>} />
+                    <Route path="/account/billing" element={<RequireMember><Billing /></RequireMember>} />
+                    <Route path="/payment/result" element={<PaymentResult />} />
                     <Route path="/account/profile" element={<RequireAuth><Profile /></RequireAuth>} />
                     <Route path="/account/activities" element={FEATURES.activities ? <RequireMember><MemberActivities /></RequireMember> : <Navigate to="/account" replace />} />
                     <Route path="/account/services" element={FEATURES.services ? <RequireMember><MemberServices /></RequireMember> : <Navigate to="/account" replace />} />
@@ -85,6 +90,7 @@ export function App() {
                   <Route path="/admin" element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
                     <Route index element={<Overview />} />
                     <Route path="members" element={<Members />} />
+                    <Route path="payments" element={<Payments />} />
                     <Route path="members/:id" element={<MemberDetail />} />
                     <Route path="partners" element={<Partners />} />
                     <Route path="coupons" element={<Coupons />} />

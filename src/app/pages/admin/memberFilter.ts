@@ -1,6 +1,7 @@
 // Member search/filter shared by the members list, coupon distribution and email campaigns.
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../types/database';
+import type { MembershipStatus } from '../../lib/format';
 
 export type AdminMember = Tables<'admin_members'>;
 
@@ -8,11 +9,11 @@ export type MemberFilter = {
   q?: string;
   university?: string;
   year?: string;
-  status?: '' | 'active' | 'expired' | 'suspended';
+  status?: '' | MembershipStatus;
   group?: '' | 'ambassadors' | 'referred';
 };
 
-export const STATUS_LABELS = { active: 'سارية', expired: 'منتهية', suspended: 'موقوفة' } as const;
+export const STATUS_LABELS = { active: 'سارية', expired: 'منتهية', suspended: 'موقوفة', pending: 'بانتظار الدفع', unpaid: 'موقوفة: قسط متأخر' } as const;
 export const GROUP_LABELS = { ambassadors: 'السفراء', referred: 'سجّلوا عن طريق سفير' } as const;
 
 export function describeFilter(f: MemberFilter) {
@@ -79,6 +80,12 @@ export function adminError(err: unknown) {
       return 'لا يمكن حذف نشاط فيه مسجلون، ألغِ النشاط بدلًا من ذلك.';
     case 'not_found':
       return 'العنصر غير موجود أو تم تحديثه، أعد تحميل الصفحة.';
+    case 'nothing_due':
+      return 'لا توجد أقساط مستحقة على هذا العضو.';
+    case 'installments_open':
+      return 'على العضو أقساط لم تُدفع. سجّل القسط، أو ألغِ الاشتراك أولًا.';
+    case 'payments_closed':
+      return 'الدفع لم يُفتح للأعضاء بعد.';
     case 'forbidden':
       return 'ليست لديك صلاحية لهذا الإجراء.';
     default:

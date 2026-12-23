@@ -14,6 +14,7 @@ import { FEATURES } from '../../lib/features';
 const links = [
   { to: '/admin', label: 'الرئيسية', icon: 'chart', end: true },
   { to: '/admin/members', label: 'الأعضاء', icon: 'users' },
+  { to: '/admin/payments', label: 'المدفوعات', icon: 'wallet' },
   { to: '/admin/partners', label: 'الكافيهات', icon: 'store' },
   { to: '/admin/coupons', label: 'الكوبونات', icon: 'ticket' },
   { to: '/admin/redemptions', label: 'سجل الصرف', icon: 'history' },

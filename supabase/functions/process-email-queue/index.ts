@@ -2,6 +2,7 @@
 // Called hourly by the Cloudflare cron Worker (header x-cron-secret). Once a day (8:00 Riyadh)
 // it also queues membership-expiry notices and pings Brevo so the API key never goes idle.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { settleOpenOrders } from '../_shared/billing.ts';
 
 const DAILY_LIMIT = 250; // Brevo free plan: 300/day, the rest is left for Auth emails
 const PER_RUN = 60;
@@ -89,6 +90,13 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const report: Record<string, unknown> = {};
 
+  // Payments whose redirect and webhook were both missed.
+  try {
+    report.payments = await settleOpenOrders();
+  } catch (err) {
+    report.payments = `error: ${(err as Error).message}`;
+  }
+
   // Daily jobs: the worker runs every 5 minutes, so only the 8:00–8:04 Riyadh run does them.
   const riyadhHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Riyadh', hour: 'numeric', hour12: false }).format(new Date()));
   if (body.daily || (riyadhHour === 8 && new Date().getUTCMinutes() < 5)) {
@@ -98,6 +106,12 @@ Deno.serve(async (req) => {
     report.activity_reminders = reminders.error ? `error: ${reminders.error.message}` : reminders.data;
     const ping = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': BREVO_KEY } });
     report.brevo_ping = ping.status;
+  }
+
+  // Installment reminders: any run between 8:00 and 21:00 (each stage is queued once, so a missed run is caught up).
+  if (body.daily || (riyadhHour >= 8 && riyadhHour < 21)) {
+    const { data, error } = await supabase.rpc('queue_installment_notices');
+    report.installment_notices = error ? `error: ${error.message}` : data;
   }
 
   // Budget for today
@@ -147,9 +161,14 @@ Deno.serve(async (req) => {
         activities_url: `${siteUrl}/account/activities`,
         ambassador_url: `${siteUrl}/account/ambassador`,
         admin_url: `${siteUrl}/admin`,
+        checkout_url: `${siteUrl}/account/billing`,
         ...row.vars,
       };
       vars.expires_at = formatDate(row.vars.expires_at ?? m?.expires_at);
+      for (const key of ['due_date', 'stop_date', 'next_due']) if (row.vars[key]) vars[key] = formatDate(row.vars[key]);
+      if (row.vars.pay_token) vars.pay_url = `${siteUrl}/pay/${row.vars.pay_token}`;
+      vars.next_line = row.vars.next_due ? `القسط القادم: ${row.vars.next_amount} ريال في ${vars.next_due}. نذكّرك قبل موعده برابط الدفع.` : '';
+      vars.plan_label = row.vars.order_kind === 'installment' ? 'قسط شهري' : row.vars.plan === 'monthly' ? 'اشتراك جديد بالأقساط' : 'اشتراك سنة كاملة';
       if (row.vars.activity_at) vars.activity_date = formatDateTime(row.vars.activity_at);
       if (row.vars.referral_code) vars.referral_url = `${siteUrl}/register?ref=${row.vars.referral_code}`;
       vars.team_line = row.vars.team_name ? `الفريق: ${row.vars.team_name} · عدد الأعضاء: ${row.vars.team_size ?? ''}` : '';

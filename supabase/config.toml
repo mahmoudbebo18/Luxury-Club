@@ -5,3 +5,16 @@ verify_jwt = false
 
 [functions.admin-users]
 verify_jwt = true
+
+# Signed by MyFatoorah, or safe to call signed out (see each function).
+[functions.myfatoorah-webhook]
+verify_jwt = false
+
+[functions.verify-payment]
+verify_jwt = false
+
+[functions.pay]
+verify_jwt = false
+
+[functions.create-payment]
+verify_jwt = false

@@ -7,6 +7,9 @@
 /register    /app  200
 /forgot      /app  200
 /reset       /app  200
+# Payment link in installment emails
+/pay/:token  https://klvepleypymiygytysds.supabase.co/functions/v1/pay/:token  302
+/payment/*   /app  200
 /account     /app  200
 /account/*   /app  200
 /m           /app  200

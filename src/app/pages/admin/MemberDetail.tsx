@@ -15,7 +15,8 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/States';
 import { PageLoader, Spinner } from '../../components/PageLoader';
 import { useToast } from '../../components/Toast';
 import { STUDY_YEARS } from '../../lib/options';
-import { daysLeft, formatDate, formatDateTime, formatMoney, type MembershipStatus } from '../../lib/format';
+import { daysLeft, formatDate, formatDateTime, formatMoney, statusTone, type MembershipStatus } from '../../lib/format';
+import { METHOD, money, orderLabel, RecordPaymentModal, useBillingActions } from './BillingTools';
 import { STATE_AR, STATE_TONE, type ActivityState } from '../../lib/activities';
 
 const COUPON_STATUS: Record<string, { label: string; tone: Tone }> = {
@@ -31,7 +32,7 @@ export default function MemberDetail() {
   const toast = useToast();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const [modal, setModal] = useState<'assign' | 'email' | 'edit' | null>(null);
+  const [modal, setModal] = useState<'assign' | 'email' | 'edit' | 'payment' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState<EditForm | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,6 +57,22 @@ export default function MemberDetail() {
       return data;
     },
   });
+
+  const billing = useQuery({
+    queryKey: ['admin', 'member', id, 'billing'],
+    queryFn: async () => {
+      const [subs, inst, orders] = await Promise.all([
+        supabase.from('subscriptions').select('*').eq('member_id', id).eq('status', 'active').order('ends_at', { ascending: false }).limit(1),
+        supabase.from('installments').select('*').eq('member_id', id).order('period_no'),
+        supabase.from('admin_orders').select('*').eq('member_id', id).in('status', ['paid', 'refunded']).order('paid_at', { ascending: false }),
+      ]);
+      const error = subs.error ?? inst.error ?? orders.error;
+      if (error) throw error;
+      const sub = subs.data![0] ?? null;
+      return { sub, installments: inst.data!.filter((i) => i.subscription_id === sub?.id), orders: orders.data! };
+    },
+  });
+  const billingActions = useBillingActions();
 
   // Activities the member is signed up for (alone, as captain, or added to a team).
   const activities = useQuery({
@@ -198,10 +215,10 @@ export default function MemberDetail() {
           </div>
           <p>{[m.university, m.study_year].filter(Boolean).join(' · ') || '—'}</p>
           <div className="member-hero-bar">
-            <div className="bar"><motion.span initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.9, delay: 0.2 }} className={`is-${status}`} /></div>
+            <div className="bar"><motion.span initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.9, delay: 0.2 }} className={`is-${statusTone(status)}`} /></div>
             <div className="member-hero-dates">
               <span>من {formatDate(m.joined_at)}</span>
-              <b>{status === 'expired' ? 'منتهية' : `${left} يوم متبقٍ`}</b>
+              <b>{status === 'pending' ? 'لم يدفع بعد' : status === 'expired' ? 'منتهية' : `${left} يوم متبقٍ`}</b>
               <span>إلى {formatDate(m.expires_at)}</span>
             </div>
           </div>
@@ -239,6 +256,12 @@ export default function MemberDetail() {
         <section className="surface">
           <h2 className="surface-title"><Icon name="settings" />الإجراءات</h2>
           <div className="actions-list">
+            {m.role === 'member' && (
+              <button type="button" onClick={() => setModal('payment')} disabled={!!busy || !billing.data}>
+                <span className="al-icon al-icon--gold"><Icon name="wallet" /></span>
+                <span><strong>تسجيل دفعة</strong><small>كاش أو تحويل بنكي، سنة أو قسط</small></span>
+              </button>
+            )}
             <button type="button" onClick={renew} disabled={!!busy}>
               <span className="al-icon al-icon--green">{busy === 'renew' ? <Spinner small /> : <Icon name="refresh" />}</span>
               <span><strong>{m.is_trial ? 'تفعيل سنة كاملة' : 'تجديد سنة'}</strong><small>{m.is_trial ? 'تنتهي التجربة وتُضاف سنة كاملة' : 'تمديد الانتهاء سنة كاملة'}</small></span>
@@ -278,6 +301,58 @@ export default function MemberDetail() {
           </div>
         </section>
       </div>
+
+      <section className="surface">
+        <div className="surface-head">
+          <h2><Icon name="wallet" />الاشتراك والمدفوعات</h2>
+          {billing.data?.sub && (
+            <span className="cell-badges">
+              <Badge tone="gold">{billing.data.sub.plan === 'monthly' ? 'أقساط شهرية' : 'سنة كاملة'}</Badge>
+              <button type="button" className="btn btn-ghost btn-xs btn-danger-text" onClick={() => billingActions.cancelPlan(billing.data!.sub!.id, billing.data!.sub!.plan === 'annual')}>
+                <Icon name="x-circle" />إلغاء الاشتراك
+              </button>
+            </span>
+          )}
+        </div>
+        {billing.isLoading ? (
+          <Skeleton rows={2} height={48} />
+        ) : !billing.data?.orders.length ? (
+          <EmptyState icon="wallet">لا توجد مدفوعات لهذا العضو.</EmptyState>
+        ) : (
+          <>
+            {billing.data.installments.length > 0 && (
+              <ol className="bill-list">
+                {billing.data.installments.map((i) => (
+                  <li key={i.id} className={`is-${i.status}`}>
+                    <span className="bill-no">{i.status === 'paid' ? <Icon name="check" /> : i.period_no}</span>
+                    <span>{formatDate(i.due_date)}</span>
+                    <span>{money(i.amount)}</span>
+                    <small>{i.status === 'paid' ? `دُفع ${formatDate(i.paid_at)}` : 'لم يُدفع'}</small>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="table-card table-card--flat">
+              <table className="dtable">
+                <thead><tr><th>الطلب</th><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th><th /></tr></thead>
+                <tbody>
+                  {billing.data.orders.map((o) => (
+                    <tr key={o.id}>
+                      <td className="cell-title"><span className="cell-strong">{orderLabel(o)}</span><small className="cell-sub mono" dir="ltr">{o.order_no}</small>{o.notes && <small className="cell-sub order-note">{o.notes}</small>}</td>
+                      <td data-label="المبلغ">{money(o.total)}</td>
+                      <td data-label="الطريقة">{METHOD[o.method ?? ''] ?? '—'}</td>
+                      <td data-label="التاريخ">{formatDateTime(o.paid_at)}</td>
+                      <td className="cell-actions">{o.status === 'refunded' ? <Badge tone="suspended">مسترجع</Badge> : (
+                        <button type="button" className="btn btn-ghost btn-xs btn-danger-text" onClick={() => billingActions.refund(o)} disabled={billingActions.busy === o.id}><Icon name="undo" />استرجاع</button>
+                      )}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
 
       <section className="surface">
         <div className="surface-head">
@@ -347,6 +422,7 @@ export default function MemberDetail() {
         )}
       </section>
 
+      <RecordPaymentModal open={modal === 'payment'} onClose={() => setModal(null)} member={{ id: m.id!, name: m.full_name ?? '' }} hasOpenPlan={!!billing.data?.installments.some((i) => i.status === 'pending')} />
       <AssignModal open={modal === 'assign'} onClose={() => setModal(null)} target={{ ids: [m.id!], label: m.full_name ?? '', count: 1 }} />
       <CampaignModal open={modal === 'email'} onClose={() => setModal(null)} target={{ ids: [m.id!], label: m.full_name ?? '', count: 1 }} />
 

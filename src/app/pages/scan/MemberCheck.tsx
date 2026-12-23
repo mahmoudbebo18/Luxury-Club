@@ -12,14 +12,14 @@ import { FEATURES } from '../../lib/features';
 import { Modal } from '../../components/Modal';
 import { EmptyState, ErrorState } from '../../components/States';
 import { PageLoader, Spinner } from '../../components/PageLoader';
-import { formatDate, formatMoney, formatTime } from '../../lib/format';
+import { formatDate, formatMoney, formatTime, statusTone, type MembershipStatus } from '../../lib/format';
 
 type CardCoupon = { id: string; code: string; title: string; value: number; partner: string; expires_at: string | null };
 type Card =
   | { ok: false; error: 'invalid' }
   | {
       ok: true;
-      status: 'active' | 'expired' | 'suspended';
+      status: MembershipStatus;
       is_trial?: boolean;
       name: string;
       member_no: string;
@@ -236,7 +236,7 @@ export default function MemberCheck() {
   }
 
   const c = card.data;
-  const tone = !c.ok ? 'invalid' : c.status;
+  const tone = !c.ok ? 'invalid' : statusTone(c.status);
   return (
     <div className="container page scan">
       <motion.div
@@ -256,17 +256,19 @@ export default function MemberCheck() {
         ) : (
           <>
             <span className="scan-hero-state">
-              {c.status === 'active' ? (c.is_trial ? t('scan.validTrial') : t('scan.valid')) : c.status === 'expired' ? t('scan.expired') : t('scan.suspended')}
+              {c.status === 'active' ? (c.is_trial ? t('scan.validTrial') : t('scan.valid')) : c.status === 'expired' ? t('scan.expired') : c.status === 'pending' ? t('scan.pending') : t('scan.suspended')}
             </span>
             {c.photo_url && <img className="scan-photo" src={c.photo_url} alt="" width="96" height="96" />}
             <h1>{c.name}</h1>
             <dl className="scan-meta">
               <div><dt>{t('card.memberNo')}</dt><dd dir="ltr">{c.member_no}</dd></div>
               <div><dt>{t('card.university')}</dt><dd>{c.university}</dd></div>
-              <div>
-                <dt>{c.status === 'expired' ? t('scan.expiredOn') : t('scan.validUntil')}</dt>
-                <dd>{formatDate(c.expires_at, lang)}</dd>
-              </div>
+              {(c.status === 'active' || c.status === 'expired') && (
+                <div>
+                  <dt>{c.status === 'expired' ? t('scan.expiredOn') : t('scan.validUntil')}</dt>
+                  <dd>{formatDate(c.expires_at, lang)}</dd>
+                </div>
+              )}
             </dl>
           </>
         )}

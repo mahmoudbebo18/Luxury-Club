@@ -33,7 +33,10 @@ export type Database = {
           team_min: number | null
           title: string
           updated_at: string
+          activity_vars: Json | null
+          checkin_open: boolean | null
         }
+        ComputedFields: "activity_vars" | "checkin_open"
         Insert: {
           capacity: number
           category?: string
@@ -99,6 +102,7 @@ export type Database = {
           member_id: string
           registration_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           added_at?: string
@@ -180,6 +184,7 @@ export type Database = {
           status: string
           team_name: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           cancelled_at?: string | null
@@ -258,6 +263,7 @@ export type Database = {
           social: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           created_at?: string
@@ -315,21 +321,36 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          grace_days: number
           id: number
           launch_hold: boolean
           new_member_days: number
           notify_email: string
+          pay_remind_after: number[]
+          pay_remind_before: number[]
+          payments_open: boolean
+          payments_test_ids: string[]
+          price_annual: number
+          price_monthly: number
           reminder_days: number
           reply_to: string
           sender_email: string
           sender_name: string
           site_url: string
         }
+        ComputedFields: never
         Insert: {
+          grace_days?: number
           id?: number
           launch_hold?: boolean
           new_member_days?: number
           notify_email?: string
+          pay_remind_after?: number[]
+          pay_remind_before?: number[]
+          payments_open?: boolean
+          payments_test_ids?: string[]
+          price_annual?: number
+          price_monthly?: number
           reminder_days?: number
           reply_to?: string
           sender_email?: string
@@ -337,10 +358,17 @@ export type Database = {
           site_url?: string
         }
         Update: {
+          grace_days?: number
           id?: number
           launch_hold?: boolean
           new_member_days?: number
           notify_email?: string
+          pay_remind_after?: number[]
+          pay_remind_before?: number[]
+          payments_open?: boolean
+          payments_test_ids?: string[]
+          price_annual?: number
+          price_monthly?: number
           reminder_days?: number
           reply_to?: string
           sender_email?: string
@@ -360,6 +388,7 @@ export type Database = {
           title: string
           value_sar: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -407,6 +436,7 @@ export type Database = {
           redeemed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           batch_id: string
@@ -469,6 +499,7 @@ export type Database = {
           subject: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           audience: string
           body_html: string
@@ -524,8 +555,9 @@ export type Database = {
           subject: string | null
           to_email: string
           to_name: string | null
-          vars: Json
+          vars: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           body_html?: string | null
           campaign_id?: string | null
@@ -539,7 +571,7 @@ export type Database = {
           subject?: string | null
           to_email: string
           to_name?: string | null
-          vars?: Json
+          vars?: NonNullable<Json>
         }
         Update: {
           body_html?: string | null
@@ -554,7 +586,7 @@ export type Database = {
           subject?: string | null
           to_email?: string
           to_name?: string | null
-          vars?: Json
+          vars?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -588,6 +620,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_html: string
           kind: string
@@ -604,10 +637,90 @@ export type Database = {
         }
         Relationships: []
       }
+      installments: {
+        Row: {
+          amount: number
+          due_date: string
+          id: string
+          member_id: string
+          notices: string[]
+          order_id: string | null
+          paid_at: string | null
+          pay_token: string
+          period_no: number
+          status: string
+          subscription_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          due_date: string
+          id?: string
+          member_id: string
+          notices?: string[]
+          order_id?: string | null
+          paid_at?: string | null
+          pay_token?: string
+          period_no: number
+          status?: string
+          subscription_id: string
+        }
+        Update: {
+          amount?: number
+          due_date?: string
+          id?: string
+          member_id?: string
+          notices?: string[]
+          order_id?: string | null
+          paid_at?: string | null
+          pay_token?: string
+          period_no?: number
+          status?: string
+          subscription_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "installments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       keep_alive: {
         Row: {
           id: number
         }
+        ComputedFields: never
         Insert: {
           id: number
         }
@@ -616,6 +729,112 @@ export type Database = {
         }
         Relationships: []
       }
+      orders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          installments: number
+          kind: string
+          link_at: string | null
+          member_id: string | null
+          method: string | null
+          mf_invoice_id: string | null
+          mf_payment_id: string | null
+          notes: string | null
+          order_no: string
+          paid_at: string | null
+          payment_url: string | null
+          plan: string
+          refunded_at: string | null
+          status: string
+          subscription_id: string | null
+          terms_accepted_at: string | null
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          installments?: number
+          kind: string
+          link_at?: string | null
+          member_id?: string | null
+          method?: string | null
+          mf_invoice_id?: string | null
+          mf_payment_id?: string | null
+          notes?: string | null
+          order_no?: string
+          paid_at?: string | null
+          payment_url?: string | null
+          plan: string
+          refunded_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          terms_accepted_at?: string | null
+          total: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          installments?: number
+          kind?: string
+          link_at?: string | null
+          member_id?: string | null
+          method?: string | null
+          mf_invoice_id?: string | null
+          mf_payment_id?: string | null
+          notes?: string | null
+          order_no?: string
+          paid_at?: string | null
+          payment_url?: string | null
+          plan?: string
+          refunded_at?: string | null
+          status?: string
+          subscription_id?: string | null
+          terms_accepted_at?: string | null
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partner_devices: {
         Row: {
           expires_at: string
@@ -623,6 +842,7 @@ export type Database = {
           pin_version: number
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           expires_at: string
           partner_id: string
@@ -664,6 +884,7 @@ export type Database = {
           pin_hash: string
           pin_version: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_tries?: number
@@ -688,6 +909,49 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_events: {
+        Row: {
+          id: number
+          order_id: string | null
+          payload: NonNullable<Json>
+          received_at: string
+          reference: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          order_id?: string | null
+          payload: NonNullable<Json>
+          received_at?: string
+          reference?: string | null
+          source: string
+        }
+        Update: {
+          id?: number
+          order_id?: string | null
+          payload?: NonNullable<Json>
+          received_at?: string
+          reference?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "admin_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           ambassador_since: string | null
@@ -704,6 +968,7 @@ export type Database = {
           member_code: string
           member_no: number
           notes: string | null
+          paid_until: string | null
           phone: string
           photo_url: string | null
           referral_code: string | null
@@ -711,7 +976,9 @@ export type Database = {
           role: string
           study_year: string
           university: string
+          membership_status: string | null
         }
+        ComputedFields: "membership_status"
         Insert: {
           ambassador_since?: string | null
           created_at?: string
@@ -727,6 +994,7 @@ export type Database = {
           member_code?: string
           member_no?: number
           notes?: string | null
+          paid_until?: string | null
           phone: string
           photo_url?: string | null
           referral_code?: string | null
@@ -750,6 +1018,7 @@ export type Database = {
           member_code?: string
           member_no?: number
           notes?: string | null
+          paid_until?: string | null
           phone?: string
           photo_url?: string | null
           referral_code?: string | null
@@ -785,6 +1054,7 @@ export type Database = {
           voided_at: string | null
           voided_by: string | null
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           id?: string
@@ -863,6 +1133,7 @@ export type Database = {
           member_id: string
           service_id: string
         }
+        ComputedFields: never
         Insert: {
           channel: string
           created_at?: string
@@ -933,6 +1204,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           ask_location?: boolean
           created_at?: string
@@ -983,6 +1255,55 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          cancelled_at: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          member_id: string
+          plan: string
+          starts_at: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          member_id: string
+          plan: string
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          member_id?: string
+          plan?: string
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       admin_activities: {
@@ -1010,6 +1331,7 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "activities_created_by_fkey"
@@ -1045,6 +1367,7 @@ export type Database = {
           team_name: string | null
           university: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "activity_participants_activity_id_fkey"
@@ -1105,6 +1428,7 @@ export type Database = {
           study_year: string | null
           university: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "ambassador_applications_member_id_fkey"
@@ -1151,6 +1475,7 @@ export type Database = {
           title: string | null
           value_sar: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "coupon_batches_partner_id_fkey"
@@ -1164,6 +1489,46 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_installments: {
+        Row: {
+          amount: number | null
+          days_late: number | null
+          due_date: string | null
+          id: string | null
+          member_id: string | null
+          member_label: string | null
+          member_name: string | null
+          member_status: string | null
+          pay_token: string | null
+          period_no: number | null
+          phone: string | null
+          subscription_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "installments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "installments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -1187,6 +1552,7 @@ export type Database = {
           member_label: string | null
           member_no: number | null
           notes: string | null
+          paid_until: string | null
           phone: string | null
           photo_url: string | null
           referral_code: string | null
@@ -1198,6 +1564,7 @@ export type Database = {
           study_year: string | null
           university: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "profiles_referred_by_fkey"
@@ -1215,6 +1582,71 @@ export type Database = {
           },
         ]
       }
+      admin_orders: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          id: string | null
+          installments: number | null
+          kind: string | null
+          link_at: string | null
+          member_email: string | null
+          member_id: string | null
+          member_label: string | null
+          member_name: string | null
+          method: string | null
+          mf_invoice_id: string | null
+          mf_payment_id: string | null
+          notes: string | null
+          order_no: string | null
+          paid_at: string | null
+          payment_url: string | null
+          plan: string | null
+          refunded_at: string | null
+          status: string | null
+          subscription_id: string | null
+          terms_accepted_at: string | null
+          total: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "admin_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_partners: {
         Row: {
           created_at: string | null
@@ -1225,6 +1657,7 @@ export type Database = {
           name: string | null
           pin_version: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string | null
@@ -1261,6 +1694,7 @@ export type Database = {
           voided_at: string | null
           voided_by_name: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "redemptions_coupon_id_fkey"
@@ -1311,6 +1745,7 @@ export type Database = {
           service_title: string | null
           university: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "service_requests_member_id_fkey"
@@ -1369,6 +1804,7 @@ export type Database = {
           updated_at: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           ask_location?: boolean | null
           created_at?: string | null
@@ -1425,28 +1861,45 @@ export type Database = {
       }
     }
     Functions: {
+      activate_order: {
+        Args: { p_method: string; p_order: string; p_payment_id?: string }
+        Returns: Json
+      }
       activity_state: {
         Args: {
-          a: Database["public"]["Tables"]["activities"]["Row"]
+          a: Omit<
+            Database["public"]["Tables"]["activities"]["Row"],
+            Database["public"]["Tables"]["activities"]["ComputedFields"]
+          >
           taken: number
         }
         Returns: string
       }
       activity_taken: { Args: { p_activity_id: string }; Returns: number }
       activity_vars: {
-        Args: { a: Database["public"]["Tables"]["activities"]["Row"] }
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["activities"]["Row"],
+            Database["public"]["Tables"]["activities"]["ComputedFields"]
+          >
+        }
         Returns: Json
       }
       admin_assign_coupons: {
         Args: { p_batch_id: string; p_member_ids: string[] }
         Returns: number
       }
+      admin_billing_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_cancel_activity: {
         Args: { p_activity_id: string; p_notify?: boolean }
         Returns: undefined
       }
       admin_cancel_registration: {
         Args: { p_notify?: boolean; p_registration_id: string }
+        Returns: undefined
+      }
+      admin_cancel_subscription: {
+        Args: { p_end_now: boolean; p_subscription: string }
         Returns: undefined
       }
       admin_create_batch: {
@@ -1472,6 +1925,23 @@ export type Database = {
         Args: { p_name: string; p_pin: string }
         Returns: string
       }
+      admin_mark_refunded: {
+        Args: { p_note?: string; p_order: string }
+        Returns: undefined
+      }
+      admin_record_payment: {
+        Args: {
+          p_member: string
+          p_method: string
+          p_note?: string
+          p_plan: string
+        }
+        Returns: Json
+      }
+      admin_remind_installment: {
+        Args: { p_installment: string }
+        Returns: undefined
+      }
       admin_renew_membership: { Args: { p_member_id: string }; Returns: string }
       admin_review_ambassador: {
         Args: { p_application_id: string; p_approve: boolean; p_note?: string }
@@ -1489,7 +1959,7 @@ export type Database = {
         Args: { p_id: string; p_pin: string }
         Returns: undefined
       }
-      admin_stats: { Args: never; Returns: Json }
+      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_update_partner: {
         Args: { p_id: string; p_is_active: boolean; p_name: string }
         Returns: undefined
@@ -1502,14 +1972,24 @@ export type Database = {
         Args: { p_experience?: string; p_motivation: string; p_social?: string }
         Returns: Json
       }
-      assert_admin: { Args: never; Returns: undefined }
+      assert_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      can_pay: { Args: { p_member: string }; Returns: boolean }
       check_referral_code: { Args: { p_code: string }; Returns: boolean }
-      checkin_activities: { Args: never; Returns: Json }
+      checkin_activities: { Args: Record<PropertyKey, never>; Returns: Json }
       checkin_open: {
-        Args: { a: Database["public"]["Tables"]["activities"]["Row"] }
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["activities"]["Row"],
+            Database["public"]["Tables"]["activities"]["ComputedFields"]
+          >
+        }
         Returns: boolean
       }
       checkin_roster: { Args: { p_activity_id: string }; Returns: Json }
+      create_checkout: {
+        Args: { p_agree: boolean; p_plan: string }
+        Returns: Json
+      }
       find_teammate: {
         Args: { p_activity_id: string; p_member_no: string }
         Returns: Json
@@ -1517,31 +1997,54 @@ export type Database = {
       gen_code: { Args: { len: number }; Returns: string }
       get_member_card: { Args: { p_code: string }; Returns: Json }
       grant_ambassador: { Args: { p_member_id: string }; Returns: undefined }
-      is_admin: { Args: never; Returns: boolean }
-      is_ambassador: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_ambassador: { Args: Record<PropertyKey, never>; Returns: boolean }
       leave_activity: { Args: { p_registration_id: string }; Returns: Json }
-      list_activities: { Args: never; Returns: Json }
-      list_services: { Args: never; Returns: Json }
+      list_activities: { Args: Record<PropertyKey, never>; Returns: Json }
+      list_services: { Args: Record<PropertyKey, never>; Returns: Json }
       log_service_request: {
         Args: { p_channel: string; p_service_id: string }
         Returns: undefined
       }
-      member_checkins: { Args: { p_member_code: string }; Returns: Json }
-      member_is_active: { Args: never; Returns: boolean }
-      member_label: { Args: { n: number }; Returns: string }
-      membership_status: {
-        Args: { p: Database["public"]["Tables"]["profiles"]["Row"] }
+      make_installment_order: {
+        Args: { p_subscription: string }
         Returns: string
       }
-      my_ambassador: { Args: never; Returns: Json }
-      my_coupons: { Args: never; Returns: Json }
-      public_member_count: { Args: never; Returns: number }
-      queue_activity_reminders: { Args: never; Returns: number }
+      member_checkins: { Args: { p_member_code: string }; Returns: Json }
+      member_is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
+      member_label: { Args: { n: number }; Returns: string }
+      membership_status: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["profiles"]["Row"],
+            Database["public"]["Tables"]["profiles"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      my_ambassador: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_billing: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_coupons: { Args: Record<PropertyKey, never>; Returns: Json }
+      order_for_token: { Args: { p_token: string }; Returns: Json }
+      pay_installment: { Args: Record<PropertyKey, never>; Returns: Json }
+      payment_options: { Args: Record<PropertyKey, never>; Returns: Json }
+      public_member_count: { Args: Record<PropertyKey, never>; Returns: number }
+      queue_activity_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       queue_admin_email: {
         Args: { p_kind: string; p_vars: Json }
         Returns: undefined
       }
-      queue_expiry_notices: { Args: never; Returns: number }
+      queue_expiry_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      queue_installment_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       queue_member_email: {
         Args: { p_kind: string; p_member_ids: string[]; p_vars: Json }
         Returns: undefined
@@ -1556,6 +2059,7 @@ export type Database = {
         }
         Returns: Json
       }
+      refresh_paid_until: { Args: { p_member: string }; Returns: undefined }
       register_activity: {
         Args: {
           p_activity_id: string
@@ -1566,8 +2070,14 @@ export type Database = {
       }
       resolve_team: {
         Args: {
-          a: Database["public"]["Tables"]["activities"]["Row"]
-          me: Database["public"]["Tables"]["profiles"]["Row"]
+          a: Omit<
+            Database["public"]["Tables"]["activities"]["Row"],
+            Database["public"]["Tables"]["activities"]["ComputedFields"]
+          >
+          me: Omit<
+            Database["public"]["Tables"]["profiles"]["Row"],
+            Database["public"]["Tables"]["profiles"]["ComputedFields"]
+          >
           p_member_nos: string[]
           p_registration_id: string
         }

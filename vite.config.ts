@@ -6,7 +6,7 @@ const pages = ['index', 'index-en', 'terms', 'terms-en', 'privacy', 'privacy-en'
 
 // Dev-server mirror of Cloudflare Pages: platform routes are served by app.html (public/_redirects),
 // and pages are reachable without ".html" like in production.
-const appRoutes = /^\/(login|register|forgot|reset|account|m|admin)(\/|$|\?)/;
+const appRoutes = /^\/(login|register|forgot|reset|account|payment|m|admin)(\/|$|\?)/;
 const prettyPages = /^\/(index-en|terms|terms-en|privacy|privacy-en|refund|refund-en)(?=$|[?#])/;
 function spaFallback(): Plugin {
   const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {

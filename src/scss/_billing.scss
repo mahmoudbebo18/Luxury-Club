@@ -1,0 +1,245 @@
+// "My subscription", the payment result page and the admin billing bits.
+.billing {
+  display: grid;
+  gap: 18px;
+  max-width: 860px;
+}
+
+.bill-head {
+  display: block;
+
+  h1 {
+    margin: 8px 0 4px;
+  }
+}
+
+.dtable .cell-actions .btn + .btn {
+  margin-inline-start: 6px;
+}
+
+.bill-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-color: var(--gold-400);
+
+  strong {
+    display: block;
+    color: var(--ink);
+    font-size: 1.8rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &.is-late {
+    border-color: var(--danger);
+
+    .bill-due-label {
+      color: var(--danger);
+    }
+  }
+}
+
+.bill-due-label {
+  color: var(--gold-700);
+  font-weight: 700;
+}
+
+.bill-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.bill-plan {
+  display: grid;
+  gap: 6px;
+  padding: 20px;
+  border: 2px solid var(--line);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.is-on {
+    border-color: var(--gold-500);
+    background-color: var(--sand-50);
+  }
+
+  &:focus-within {
+    outline: 3px solid rgba(201, 169, 110, 0.45);
+    outline-offset: 2px;
+  }
+}
+
+.bill-plan-name {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.bill-plan-price {
+  color: var(--ink);
+
+  b {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+
+  small {
+    color: var(--muted);
+    margin-inline-start: 4px;
+  }
+}
+
+.bill-plan-note,
+.bill-secure {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.bill-facts {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 10px;
+  }
+
+  .icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 4px;
+    color: var(--olive-500);
+  }
+}
+
+.bill-pay {
+  margin-top: 16px;
+}
+
+.bill-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 0;
+
+  .icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.bill-bar {
+  margin: 14px 0 8px;
+}
+
+.bill-list,
+.bill-orders {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    > span:nth-of-type(1) + span,
+    > span:first-child:not(.bill-no) {
+      flex: 1;
+    }
+  }
+
+  small {
+    color: var(--muted);
+  }
+}
+
+.bill-orders strong,
+.bill-orders small {
+  display: block;
+}
+
+.bill-no {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--sand-100);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+
+  .icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .is-paid & {
+    background-color: var(--olive-600);
+    color: #fff;
+  }
+}
+
+.pay-result {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 24px auto;
+  padding: clamp(28px, 6vw, 52px);
+  text-align: center;
+}
+
+.pay-result-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background-color: var(--warn-bg);
+  color: var(--warn);
+
+  .icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .is-ok & {
+    background-color: var(--olive-600);
+    color: #fff;
+  }
+
+  .is-fail & {
+    background-color: var(--danger-bg);
+    color: var(--danger);
+  }
+}
+
+.order-note {
+  white-space: pre-line;
+}

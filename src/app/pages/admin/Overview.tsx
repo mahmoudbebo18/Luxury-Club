@@ -66,7 +66,9 @@ export default function Overview() {
 
   if (stats.isError) return <ErrorState message="تعذّر تحميل الإحصائيات." onRetry={() => stats.refetch()} />;
   const s = stats.data;
-  const total = s ? s.active + s.expired + s.suspended : 0;
+  const total = s ? s.members_total : 0;
+  // Waiting for a first payment, or stopped for a late installment.
+  const unpaid = s ? Math.max(0, s.members_total - s.active - s.expired - s.suspended) : 0;
   const pct = (v: number) => (total ? (v / total) * 100 : 0);
   const usage = s && s.coupons_assigned ? Math.round((s.coupons_redeemed / s.coupons_assigned) * 100) : 0;
 
@@ -109,6 +111,7 @@ export default function Overview() {
                 <li><Link to="/admin/members?status=active"><i className="is-active" />سارية<strong>{n(s.active)}</strong></Link></li>
                 <li><Link to="/admin/members?status=expired"><i className="is-expired" />منتهية<strong>{n(s.expired)}</strong></Link></li>
                 <li><Link to="/admin/members?status=suspended"><i className="is-suspended" />موقوفة<strong>{n(s.suspended)}</strong></Link></li>
+                {unpaid > 0 && <li><Link to="/admin/payments">بانتظار الدفع أو قسط متأخر<strong>{n(unpaid)}</strong></Link></li>}
               </ul>
               {s.emails_pending > 0 && (
                 <Link to="/admin/emails" className="adm-note">

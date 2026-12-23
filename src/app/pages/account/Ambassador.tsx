@@ -22,7 +22,7 @@ type MyAmbassador = {
   referral_code: string | null;
   application: { status: 'pending' | 'approved' | 'rejected'; created_at: string; reviewed_at: string | null; admin_note: string | null } | null;
   stats: { total: number; active: number; month: number } | null;
-  referrals: { name: string; university: string; joined_at: string; status: 'active' | 'expired' | 'suspended'; is_trial: boolean }[] | null;
+  referrals: { name: string; university: string; joined_at: string; status: 'active' | 'expired' | 'suspended' | 'pending' | 'unpaid'; is_trial: boolean }[] | null;
 };
 
 export type CheckinActivity = {
