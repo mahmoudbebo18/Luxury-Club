@@ -33,11 +33,13 @@ export type Database = {
           team_min: number | null
           title: string
           updated_at: string
+          announced_at: string | null
           activity_vars: Json | null
           checkin_open: boolean | null
         }
         ComputedFields: "activity_vars" | "checkin_open"
         Insert: {
+          announced_at?: string | null
           capacity: number
           category?: string
           created_at?: string
@@ -1887,6 +1889,10 @@ export type Database = {
       }
       admin_assign_coupons: {
         Args: { p_batch_id: string; p_member_ids: string[] }
+        Returns: number
+      }
+      admin_announce_activity: {
+        Args: { p_activity_id: string; p_audience?: string }
         Returns: number
       }
       admin_billing_stats: { Args: Record<PropertyKey, never>; Returns: Json }

@@ -17,7 +17,7 @@ import { emailKind, kindOrder } from '../../lib/emailKinds';
 
 type Template = Tables<'email_templates'>;
 
-const ACTIVITY_KINDS = ['activity_registered', 'activity_team_added', 'activity_reminder', 'registration_cancelled', 'activity_cancelled', 'admin_activity_registration'];
+const ACTIVITY_KINDS = ['activity_new', 'activity_registered', 'activity_team_added', 'activity_reminder', 'registration_cancelled', 'activity_cancelled', 'admin_activity_registration'];
 const ADMIN_KINDS = ['admin_activity_registration', 'ambassador_request', 'admin_payment'];
 const DUE_KINDS = ['installment_due', 'installment_late', 'installment_stopped'];
 
@@ -42,6 +42,10 @@ const VARS: { key: string; label: string; sample: string; only?: string[] }[] = 
   { key: 'activity_title', label: 'اسم النشاط', sample: 'بطولة دسمان للبادل', only: ACTIVITY_KINDS },
   { key: 'activity_date', label: 'موعد النشاط', sample: 'الخميس، 12 نوفمبر 2026، 8:00 م', only: ACTIVITY_KINDS },
   { key: 'activity_location', label: 'مكان النشاط', sample: 'ملاعب الياسمين', only: ACTIVITY_KINDS },
+  { key: 'activity_details', label: 'جدول التفاصيل', sample: '<table style="width:100%;margin:0 0 14px;background:#f9f5ec;border-radius:14px"><tr><td style="padding:10px 14px;color:#7c5e2e">الموعد</td><td style="padding:10px 14px"><b>الخميس، 12 نوفمبر 2026، 8:00 م</b></td></tr><tr><td style="padding:10px 14px;color:#7c5e2e">المكان</td><td style="padding:10px 14px"><b>ملاعب الياسمين</b></td></tr></table>', only: ['activity_new'] },
+  { key: 'activity_description', label: 'وصف النشاط', sample: 'بطولة ودية للأعضاء مع جوائز للفائزين.', only: ['activity_new'] },
+  { key: 'membership_line', label: 'سطر تفعيل العضوية', sample: 'التسجيل متاح لأصحاب العضوية السارية. فعّل عضويتك من حسابك لتحجز مكانك.', only: ['activity_new'] },
+  { key: 'activity_url', label: 'رابط النشاط', sample: 'https://dasman.the-luxury-club.com/account/activities', only: ['activity_new'] },
   { key: 'activities_url', label: 'رابط الأنشطة', sample: 'https://dasman.the-luxury-club.com/account/activities', only: ACTIVITY_KINDS },
   { key: 'team_name', label: 'اسم الفريق', sample: 'صقور الملقا', only: ACTIVITY_KINDS },
   { key: 'team_line', label: 'سطر الفريق', sample: 'الفريق: صقور الملقا · عدد الأعضاء: 5', only: ['activity_registered'] },
@@ -209,7 +213,7 @@ function Templates({ initial }: { initial: Template[] }) {
                 </div>
                 <div className="mail-preview-subject">{fillSample(tpl.subject)}</div>
                 <div className="mail-preview-body" dangerouslySetInnerHTML={{ __html: fillSample(tpl.body_html) }} />
-                <p className="ui-hint">المعاينة ببيانات تجريبية.</p>
+                <p className="ui-hint">المعاينة ببيانات تجريبية.{tpl.kind === 'activity_new' && ' صورة النشاط تظهر أعلى الرسالة تلقائيًا.'}</p>
               </div>
             )}
 

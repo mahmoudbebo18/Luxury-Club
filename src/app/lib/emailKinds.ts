@@ -15,6 +15,7 @@ export const EMAIL_KINDS: EmailKind[] = [
   { kind: 'coupon', label: 'كوبون جديد', icon: 'ticket', when: 'عند توزيع كوبون على العضو' },
   { kind: 'expiry_30', label: 'قبل الانتهاء', icon: 'clock', when: 'قبل انتهاء العضوية بعدد أيام التذكير' },
   { kind: 'expired', label: 'انتهاء العضوية', icon: 'alert', when: 'يوم انتهاء العضوية' },
+  { kind: 'activity_new', label: 'إعلان نشاط جديد', icon: 'trophy', when: 'للأعضاء عند نشر نشاط، لو اخترت إبلاغهم' },
   { kind: 'activity_registered', label: 'تأكيد تسجيل في نشاط', icon: 'trophy', when: 'للعضو أو قائد الفريق بعد التسجيل' },
   { kind: 'activity_team_added', label: 'إضافة لفريق', icon: 'users', when: 'لكل عضو يضيفه القائد لفريقه' },
   { kind: 'activity_reminder', label: 'تذكير بنشاط', icon: 'bell', when: 'قبل النشاط بيوم، 8 صباحًا' },

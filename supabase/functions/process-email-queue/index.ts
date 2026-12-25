@@ -3,9 +3,11 @@
 // it also queues membership-expiry notices and pings Brevo so the API key never goes idle.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { settleOpenOrders } from '../_shared/billing.ts';
+import { activityEmail, fill, formatDate, formatDateTime, layout, type Activity } from '../_shared/email.ts';
 
 const DAILY_LIMIT = 250; // Brevo free plan: 300/day, the rest is left for Auth emails
 const PER_RUN = 60;
+const BULK = ['campaign', 'activity_new']; // to many members at once: sent after the automatic emails
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -25,48 +27,9 @@ type QueueRow = {
   vars: Record<string, string>;
 };
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 function riyadhDayStart() {
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date());
   return new Date(`${day}T00:00:00+03:00`).toISOString();
-}
-
-function formatDate(value: string | undefined) {
-  if (!value) return '';
-  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
-}
-
-function formatDateTime(value: string | undefined) {
-  if (!value) return '';
-  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
-    timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  }).format(new Date(value));
-}
-
-function fill(template: string, vars: Record<string, string>) {
-  return template.replace(/\{\{(\w+)\}\}/g, (_, key) => esc(vars[key] ?? ''));
-}
-
-function layout(bodyHtml: string, siteUrl: string) {
-  return `<!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4efe4;font-family:Tahoma,Arial,sans-serif;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe4;padding:24px 12px;">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;">
-<tr><td style="background:#41472a;padding:22px;text-align:center;">
-<img src="${siteUrl}/imgs/dasman-logo-light.png" alt="دسمان" width="120" style="display:inline-block;height:auto;border:0;">
-</td></tr>
-<tr><td dir="rtl" style="padding:28px 26px;color:#1d2016;font-size:16px;line-height:1.9;text-align:right;">
-${bodyHtml}
-</td></tr>
-<tr><td style="padding:16px 26px 24px;border-top:1px solid #e9dfcb;color:#6a6d60;font-size:13px;text-align:center;line-height:1.8;">
-دسمان · The Luxury Club<br><a href="${siteUrl}" style="color:#7c5e2e;">${siteUrl.replace('https://', '')}</a>
-</td></tr>
-</table></td></tr></table></body></html>`
-    .replace(/<a class="btn" href="([^"]+)">([^<]+)<\/a>/g,
-      '<a href="$1" style="display:inline-block;background:#41472a;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:999px;font-weight:bold;">$2</a>');
 }
 
 async function sendBrevo(sender: { name: string; email: string }, replyTo: string, row: QueueRow, subject: string, html: string) {
@@ -124,11 +87,11 @@ Deno.serve(async (req) => {
   report.sent_today_before = sentToday;
   if (budget <= 0) return Response.json({ ...report, sent: 0, reason: 'daily limit reached' });
 
-  // Automatic emails first, campaigns after
-  const auto = await supabase.from('email_queue').select('*').eq('status', 'pending').neq('kind', 'campaign').order('id').limit(budget);
+  // Automatic emails first, campaigns and activity announcements after
+  const auto = await supabase.from('email_queue').select('*').eq('status', 'pending').not('kind', 'in', `(${BULK.join(',')})`).order('id').limit(budget);
   const rows: QueueRow[] = auto.data ?? [];
   if (rows.length < budget) {
-    const camp = await supabase.from('email_queue').select('*').eq('status', 'pending').eq('kind', 'campaign').order('id').limit(budget - rows.length);
+    const camp = await supabase.from('email_queue').select('*').eq('status', 'pending').in('kind', BULK).order('id').limit(budget - rows.length);
     rows.push(...(camp.data ?? []));
   }
   if (!rows.length) return Response.json({ ...report, sent: 0 });
@@ -144,6 +107,14 @@ Deno.serve(async (req) => {
   const sender = { name: settings!.sender_name, email: settings!.sender_email };
   const siteUrl = settings!.site_url.replace(/\/$/, '');
 
+  // Announcements read the activity as it is now, so an edit after publishing is in the email.
+  const activityIds = [...new Set(rows.filter((r) => r.kind === 'activity_new').map((r) => r.vars.activity_id))];
+  const { data: activities, error: activityError } = activityIds.length
+    ? await supabase.from('activities').select('*').in('id', activityIds)
+    : { data: [], error: null };
+  if (activityError) throw activityError;
+  const activityMap = new Map((activities as Activity[]).map((a) => [a.id, a]));
+
   const campaignIds = new Set<string>();
   let sent = 0;
   let failed = 0;
@@ -151,6 +122,12 @@ Deno.serve(async (req) => {
     if (row.campaign_id) {
       if (!campaignIds.has(row.campaign_id)) await supabase.from('email_campaigns').update({ status: 'sending' }).eq('id', row.campaign_id).eq('status', 'queued');
       campaignIds.add(row.campaign_id);
+    }
+    const activity = row.kind === 'activity_new' ? activityMap.get(row.vars.activity_id) : undefined;
+    // Cancelled, hidden or deleted before this email left: nobody else is told about it.
+    if (row.kind === 'activity_new' && activity?.status !== 'published') {
+      await supabase.from('email_queue').delete().eq('id', row.id);
+      continue;
     }
     try {
       const m = row.member_id ? memberMap.get(row.member_id) : undefined;
@@ -173,6 +150,9 @@ Deno.serve(async (req) => {
       if (row.vars.referral_code) vars.referral_url = `${siteUrl}/register?ref=${row.vars.referral_code}`;
       vars.team_line = row.vars.team_name ? `الفريق: ${row.vars.team_name} · عدد الأعضاء: ${row.vars.team_size ?? ''}` : '';
 
+      const special = activity ? activityEmail(activity, siteUrl, row.vars.member_status) : undefined;
+      Object.assign(vars, special?.vars);
+
       let subject = row.subject;
       let html = row.body_html;
       if (!subject || !html) {
@@ -182,8 +162,8 @@ Deno.serve(async (req) => {
         html = t.body_html;
       }
       // A line whose only content was an empty variable (e.g. the team line of a solo sign-up) is dropped.
-      const body = fill(html!, vars).replace(/<p>\s*<\/p>\n?/g, '');
-      await sendBrevo(sender, settings!.reply_to, row, fill(subject!, vars).replace(/&amp;/g, '&'), layout(body, siteUrl));
+      const body = fill(html!, vars, special?.html).replace(/<p>\s*<\/p>\n?/g, '');
+      await sendBrevo(sender, settings!.reply_to, row, fill(subject!, vars).replace(/&amp;/g, '&'), layout(body, siteUrl, special?.hero));
       await supabase.from('email_queue').update({ status: 'sent', sent_at: new Date().toISOString(), error: null }).eq('id', row.id);
       sent++;
     } catch (err) {

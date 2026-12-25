@@ -6,7 +6,7 @@ export const FEATURES: { services: boolean; activities: boolean; ambassador: boo
   /** "My services" page (/account/services) and its links. */
   services: false,
   /** Activities, workshops, sign-up and check-in (/account/activities, /account/checkin). */
-  activities: false,
+  activities: true, // back on 25 Dec 2026, client request
   /** Ambassador programme: applying, invite code on sign-up, check-in by scan. */
   ambassador: false,
 };

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { supabase } from '../../../lib/supabase';
 import { AdminTitle } from './AdminLayout';
-import { adminError } from './memberFilter';
+import { adminError, memberQuery } from './memberFilter';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { Dropdown } from '../../components/Dropdown';
@@ -165,6 +165,23 @@ export function ActivityForm({ activity, onClose }: { activity: AdminActivity | 
   const setError = (text: string | null) => text && toast(text, 'error');
   const taken = activity?.taken ?? 0;
   const cancelled = activity?.status === 'cancelled';
+  // Emailing the members: once per activity. On by default when it is being published for the first time.
+  const [announce, setAnnounce] = useState<'all' | 'active' | 'none'>(!activity || activity.status === 'draft' ? 'all' : 'none');
+  const audience = useQuery({
+    queryKey: ['admin', 'announce', activity?.id ?? 'new'],
+    queryFn: async () => {
+      const [all, active, sent] = await Promise.all([
+        memberQuery('id', {}, 'exact').limit(1),
+        memberQuery('id', { status: 'active' }, 'exact').limit(1),
+        activity ? supabase.from('activities').select('announced_at').eq('id', activity.id!).single() : null,
+      ]);
+      if (all.error || active.error || sent?.error) throw all.error ?? active.error ?? sent?.error;
+      return { all: all.count ?? 0, active: active.count ?? 0, announcedAt: sent?.data?.announced_at ?? null };
+    },
+  });
+  const announcedAt = audience.data?.announcedAt ?? null;
+
+  const canAnnounce = !cancelled && form.status === 'published' && audience.isSuccess && !announcedAt;
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -199,13 +216,20 @@ export function ActivityForm({ activity, onClose }: { activity: AdminActivity | 
       team_max: form.mode === 'team' ? max : null,
       ...(cancelled ? {} : { status: form.status }),
     };
-    const { error } = activity
-      ? await supabase.from('activities').update(row).eq('id', activity.id!)
-      : await supabase.from('activities').insert(row);
+    const { data: saved, error } = await (activity
+      ? supabase.from('activities').update(row).eq('id', activity.id!)
+      : supabase.from('activities').insert(row)
+    ).select('id').single();
+    if (error) {
+      setBusy(false);
+      return setError(adminError(error));
+    }
+    const mail = canAnnounce && announce !== 'none' ? await supabase.rpc('admin_announce_activity', { p_activity_id: saved.id, p_audience: announce }) : null;
     setBusy(false);
-    if (error) return setError(adminError(error));
     if (activity?.image_url && activity.image_url !== form.image_url) removeImage(activity.image_url);
-    toast(activity ? 'تم حفظ التعديلات.' : form.status === 'draft' ? 'حُفظ النشاط كمسودة.' : 'تم نشر النشاط للأعضاء.');
+    if (mail?.error) toast('حُفظ النشاط، لكن تعذّر إرسال الإعلان. افتح «تعديل» وأعد المحاولة.', 'error');
+    else if (mail) toast(`نُشر النشاط، والإعلان في طريقه إلى ${mail.data} عضو.`);
+    else toast(activity ? 'تم حفظ التعديلات.' : form.status === 'draft' ? 'حُفظ النشاط كمسودة.' : 'تم نشر النشاط للأعضاء.');
     queryClient.invalidateQueries({ queryKey: ['admin'] });
     onClose();
   };
@@ -220,8 +244,8 @@ export function ActivityForm({ activity, onClose }: { activity: AdminActivity | 
       footer={
         <div className="ui-modal-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>إلغاء</button>
-          <button type="button" className="btn btn-primary" onClick={save} disabled={busy || uploading}>
-            {busy ? <Spinner small /> : <><Icon name="check" />{activity ? 'حفظ' : form.status === 'draft' ? 'حفظ كمسودة' : 'نشر النشاط'}</>}
+          <button type="button" className="btn btn-primary" onClick={save} disabled={busy || uploading || audience.isLoading}>
+            {busy ? <Spinner small /> : <><Icon name="check" />{canAnnounce && announce !== 'none' ? 'نشر وإرسال' : activity ? 'حفظ' : form.status === 'draft' ? 'حفظ كمسودة' : 'نشر النشاط'}</>}
           </button>
         </div>
       }
@@ -289,6 +313,26 @@ export function ActivityForm({ activity, onClose }: { activity: AdminActivity | 
             />
           </div>
         )}
+
+        {canAnnounce && (
+          <div className="ui-field ui-field--full">
+            <span className="ui-label">إبلاغ الأعضاء بالبريد</span>
+            <Dropdown
+              block
+              icon="send"
+              placeholder="إبلاغ الأعضاء"
+              value={announce}
+              onChange={(v) => setAnnounce(v as typeof announce)}
+              options={[
+                { value: 'all', label: `كل الأعضاء (${audience.data!.all})`, hint: 'من عضويته غير سارية يُدعى لتفعيلها' },
+                { value: 'active', label: `أصحاب العضوية السارية فقط (${audience.data!.active})`, hint: 'من يستطيع التسجيل الآن' },
+                { value: 'none', label: 'لا ترسل بريدًا', hint: 'تستطيع إرساله لاحقًا من «تعديل»' },
+              ]}
+            />
+            <p className="ui-hint">رسالة بصورة النشاط والموعد والمكان والوصف وزر للتسجيل. تُرسل مرة واحدة لكل نشاط.</p>
+          </div>
+        )}
+        {announcedAt && <div className="ui-field--full adm-note"><Icon name="send" /><span>أُرسل إعلان هذا النشاط للأعضاء في {formatDateTime(announcedAt)}.</span></div>}
       </div>
     </Modal>
   );

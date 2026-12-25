@@ -1,6 +1,7 @@
 // Member activities: upcoming tournaments and events, sign-up (alone or as a team captain who adds
 // teammates by membership number), and the member's own sign-ups with leave / edit team.
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { supabase } from '../../../lib/supabase';
@@ -40,7 +41,8 @@ export default function Activities() {
   const { t } = useT();
   const { profile } = useAuth();
   const [tab, setTab] = useState<Tab>('upcoming');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(params.get('open')); // the link in the announcement email
 
   const list = useQuery({
     queryKey: ['activities'],
@@ -111,7 +113,7 @@ export default function Activities() {
         </AnimatePresence>
       )}
 
-      {current && <ActivityModal a={current} canRegister={active} onClose={() => setOpenId(null)} />}
+      {current && <ActivityModal a={current} canRegister={active} onClose={() => { setOpenId(null); if (params.has('open')) setParams({}, { replace: true }); }} />}
     </div>
   );
 }
