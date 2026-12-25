@@ -26,6 +26,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: Object.fromEntries(pages.map((p) => [p, resolve(import.meta.dirname, `${p}.html`)])),
+      // Scripts sit in assets/js: on 25 Dec 2026 Cloudflare cached the app page under some of the old
+      // assets/*.js addresses (they were requested before the deploy finished).
+      output: { entryFileNames: 'assets/js/[name]-[hash].js', chunkFileNames: 'assets/js/[name]-[hash].js' },
     },
   },
 });
