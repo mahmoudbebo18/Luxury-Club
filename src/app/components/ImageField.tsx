@@ -2,13 +2,13 @@
 import { useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { Spinner } from './PageLoader';
-import { uploadImage } from '../lib/upload';
+import { uploadImage, type ImageFolder } from '../lib/upload';
 
 type Props = {
   label: string;
   value: string | null;
   onChange: (url: string | null) => void;
-  folder: 'activities' | 'coupons' | 'services';
+  folder: ImageFolder;
   hint?: string;
   onBusy?: (busy: boolean) => void;
 };

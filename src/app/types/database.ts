@@ -339,6 +339,7 @@ export type Database = {
           sender_email: string
           sender_name: string
           site_url: string
+          whatsapp_group_url: string
         }
         ComputedFields: never
         Insert: {
@@ -358,6 +359,7 @@ export type Database = {
           sender_email?: string
           sender_name?: string
           site_url?: string
+          whatsapp_group_url?: string
         }
         Update: {
           grace_days?: number
@@ -376,6 +378,7 @@ export type Database = {
           sender_email?: string
           sender_name?: string
           site_url?: string
+          whatsapp_group_url?: string
         }
         Relationships: []
       }

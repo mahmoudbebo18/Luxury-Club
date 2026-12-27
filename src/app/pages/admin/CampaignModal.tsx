@@ -1,24 +1,47 @@
 // Write an email to one member, a selection, or everyone matching a filter; preview, then queue it.
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '../../../lib/supabase';
 import { Modal } from '../../components/Modal';
 import { TextArea, TextField } from '../../components/Field';
+import { ImageField } from '../../components/ImageField';
 import { Icon } from '../../components/Icon';
 import { Tabs } from '../../components/Tabs';
 import { Spinner } from '../../components/PageLoader';
 import { useToast } from '../../components/Toast';
+import { uploadImage } from '../../lib/upload';
 import { adminError, memberIdsFor } from './memberFilter';
 import type { Target } from './AssignModal';
 
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 /** Plain text with blank-line paragraphs → simple HTML; {{name}} is filled per member by the mail worker. */
 export function textToHtml(text: string) {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return text
     .trim()
     .split(/\n{2,}/)
     .map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
     .join('\n');
+}
+
+type Invite = { url: string; qr: string };
+
+/** Text, then the group invite, then the image; 508px is the width of the text column in the email layout. */
+function campaignHtml(text: string, invite: Invite | null, image: string | null, alt: string) {
+  const parts = text.trim() ? [textToHtml(text)] : [];
+  if (invite) {
+    // The button is for whoever reads on the phone, the code for whoever reads on a computer.
+    parts.push(
+      `<p style="margin:22px 0 0;text-align:center;"><a class="btn" href="${esc(invite.url)}">انضم إلى مجموعة الواتساب</a></p>`,
+      `<p style="margin:18px 0 0;text-align:center;color:#6a6d60;font-size:14px;">أو امسح الباركود بكاميرا جوالك</p>`,
+      `<p style="margin:8px 0 0;text-align:center;"><a href="${esc(invite.url)}"><img src="${esc(invite.qr)}" alt="باركود مجموعة الواتساب" width="200" height="200" style="display:block;width:200px;height:200px;margin:0 auto;border:0;"></a></p>`,
+    );
+  }
+  if (image) {
+    parts.push(`<p style="margin:18px 0 0;text-align:center;"><img src="${esc(image)}" alt="${esc(alt)}" width="508" style="display:block;width:100%;max-width:508px;height:auto;margin:0 auto;border:0;border-radius:14px;"></p>`);
+  }
+  return parts.join('\n');
 }
 
 const GREETING = 'أهلًا {{name}}،\n\n';
@@ -31,6 +54,11 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState(GREETING);
+  const [image, setImage] = useState<string | null>(null);
+  const [invite, setInvite] = useState<Invite | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const qrRef = useRef<HTMLCanvasElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [view, setView] = useState<'write' | 'preview'>('write');
   const [busy, setBusy] = useState(false);
   // Errors show as a toast at the top of the screen, seen however far the form is scrolled.
@@ -43,7 +71,36 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
     }
   }, [open]);
 
-  const valid = subject.trim().length > 0 && body.replace(GREETING.trim(), '').trim().length > 0;
+  const group = useQuery({
+    queryKey: ['admin', 'settings', 'whatsapp'],
+    enabled: open,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('app_settings').select('whatsapp_group_url').eq('id', 1).single();
+      if (error) throw error;
+      return data.whatsapp_group_url;
+    },
+  });
+  const groupUrl = group.data ?? '';
+
+  // Emails can't draw a QR code themselves: it is drawn here and uploaded as an image.
+  const addInvite = async () => {
+    if (group.isError) return setError('تعذّر تحميل رابط المجموعة، أعد تحميل الصفحة.');
+    if (!groupUrl) return setError('أضف رابط مجموعة الواتساب من الإعدادات ← المرسل أولًا.');
+    setInviting(true);
+    try {
+      const blob = await new Promise<Blob | null>((resolve) => qrRef.current!.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('qr');
+      const qr = await uploadImage(new File([blob], 'qr.png', { type: 'image/png' }), 'emails');
+      setInvite({ url: groupUrl, qr });
+    } catch {
+      setError('تعذّر تجهيز الباركود، حاول مرة أخرى.');
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const valid = subject.trim().length > 0 && !uploading && !inviting && (!!image || !!invite || body.replace(GREETING.trim(), '').trim().length > 0);
+  const html = campaignHtml(body, invite, image, subject.trim());
 
   const insertName = () => {
     const el = bodyRef.current;
@@ -64,7 +121,7 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
       const ids = target.ids ?? (await memberIdsFor(target.filter ?? {}));
       const { error } = await supabase.rpc('admin_create_campaign', {
         p_subject: subject.trim(),
-        p_body_html: textToHtml(body),
+        p_body_html: html,
         p_audience: target.label,
         p_member_ids: ids,
       });
@@ -73,6 +130,8 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
       setSubject('');
       setBody(GREETING);
+      setImage(null);
+      setInvite(null);
       onDone?.();
       onClose();
     } catch (err) {
@@ -134,8 +193,25 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
               <div className="var-chips">
                 <span>إدراج:</span>
                 <button type="button" className="var-chip" onClick={insertName}>اسم العضو</button>
+                {!invite && (
+                  <button type="button" className="var-chip" onClick={addInvite} disabled={inviting || group.isLoading}>
+                    {inviting ? 'جارٍ التجهيز…' : 'دعوة الواتساب'}
+                  </button>
+                )}
               </div>
+              {groupUrl && <QRCodeCanvas ref={qrRef} value={groupUrl} size={600} level="M" marginSize={2} hidden style={{ display: 'none' }} />}
             </div>
+            {invite && (
+              <div className="mail-invite">
+                <img src={invite.qr} alt="" />
+                <span>
+                  <strong>دعوة مجموعة الواتساب</strong>
+                  <small>زر انضمام وباركود، تحت نص الرسالة.</small>
+                </span>
+                <button type="button" className="btn btn-xs btn-soft btn-danger-text" onClick={() => setInvite(null)}><Icon name="trash" />إزالة</button>
+              </div>
+            )}
+            <ImageField label="صورة (اختيارية)" folder="emails" value={image} onChange={setImage} onBusy={setUploading} hint="تظهر في آخر الرسالة." />
           </>
         ) : (
           <div className="mail-preview">
@@ -147,7 +223,7 @@ export function CampaignModal({ open, onClose, target, onDone }: Props) {
               </span>
             </div>
             <div className="mail-preview-subject">{subject}</div>
-            <div className="mail-preview-body" dangerouslySetInnerHTML={{ __html: textToHtml(body).replace(/\{\{name\}\}/g, 'محمد') }} />
+            <div className="mail-preview-body" dangerouslySetInnerHTML={{ __html: html.replace(/\{\{name\}\}/g, 'محمد') }} />
             <p className="ui-hint">المعاينة باسم تجريبي، وكل عضو يرى اسمه.</p>
           </div>
         )}

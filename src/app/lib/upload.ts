@@ -1,10 +1,12 @@
-// Admin image uploads (activity covers, coupon images, service photos) to the public "media" bucket.
+// Admin image uploads (activity covers, coupon images, service photos, email images) to the public "media" bucket.
 // Photos from a phone are several MB: they are resized and re-encoded as WebP in the browser first.
 import { supabase } from '../../lib/supabase';
 
 const MAX_SIDE = 1600;
 
-// Activity covers also go out in emails, and Outlook can't show WebP: those are saved as JPEG.
+export type ImageFolder = 'activities' | 'coupons' | 'services' | 'emails';
+
+// Activity covers and campaign images go out in emails, and Outlook can't show WebP: those are saved as JPEG.
 async function compress(file: File, type: 'image/webp' | 'image/jpeg'): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -25,9 +27,9 @@ async function compress(file: File, type: 'image/webp' | 'image/jpeg'): Promise<
 }
 
 /** Uploads an image and returns its public URL. */
-export async function uploadImage(file: File, folder: 'activities' | 'coupons' | 'services') {
+export async function uploadImage(file: File, folder: ImageFolder) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('type');
-  const blob = await compress(file, folder === 'activities' ? 'image/jpeg' : 'image/webp');
+  const blob = await compress(file, folder === 'activities' || folder === 'emails' ? 'image/jpeg' : 'image/webp');
   if (blob.size > 5 * 1024 * 1024) throw new Error('size');
   const ext = blob.type.split('/')[1];
   const path = `${folder}/${crypto.randomUUID()}.${ext}`;

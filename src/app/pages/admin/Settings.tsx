@@ -238,22 +238,26 @@ function Templates({ initial }: { initial: Template[] }) {
 function Sender({ settings }: { settings: Tables<'app_settings'> }) {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ sender_name: settings.sender_name, reply_to: settings.reply_to, notify_email: settings.notify_email });
+  const [form, setForm] = useState({ sender_name: settings.sender_name, reply_to: settings.reply_to, notify_email: settings.notify_email, whatsapp: settings.whatsapp_group_url ?? '' });
   const [busy, setBusy] = useState(false);
-  const changed = form.sender_name !== settings.sender_name || form.reply_to !== settings.reply_to || form.notify_email !== settings.notify_email;
+  const changed = form.sender_name !== settings.sender_name || form.reply_to !== settings.reply_to || form.notify_email !== settings.notify_email || form.whatsapp !== (settings.whatsapp_group_url ?? '');
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   const save = async () => {
     if (!form.sender_name.trim()) return toast('اكتب اسم المرسل.', 'error');
     if (form.reply_to && !email.test(form.reply_to.trim())) return toast('بريد «الرد على» غير صحيح.', 'error');
     if (form.notify_email.trim() && !email.test(form.notify_email.trim())) return toast('بريد تنبيهات الإدارة غير صحيح.', 'error');
+    // The part after "?" only tells WhatsApp how the link was shared.
+    const whatsapp = form.whatsapp.trim().split('?')[0];
+    if (whatsapp && !/^https:\/\/chat\.whatsapp\.com\/[\w-]+\/?$/.test(whatsapp)) return toast('رابط المجموعة يبدأ بـ https://chat.whatsapp.com/', 'error');
     setBusy(true);
     const { error } = await supabase
       .from('app_settings')
-      .update({ sender_name: form.sender_name.trim(), reply_to: form.reply_to.trim(), notify_email: form.notify_email.trim().toLowerCase() })
+      .update({ sender_name: form.sender_name.trim(), reply_to: form.reply_to.trim(), notify_email: form.notify_email.trim().toLowerCase(), whatsapp_group_url: whatsapp })
       .eq('id', 1);
     setBusy(false);
     if (error) return toast('تعذّر الحفظ.', 'error');
+    setForm((f) => ({ ...f, whatsapp }));
     toast('تم حفظ بيانات المرسل.');
     queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
   };
@@ -274,6 +278,17 @@ function Sender({ settings }: { settings: Tables<'app_settings'> }) {
           value={form.notify_email}
           onChange={(e) => setForm({ ...form, notify_email: e.target.value })}
           hint="يصله بريد مع كل دفعة جديدة وكل تسجيل في نشاط أو طلب سفير. اتركه فارغًا لإيقاف التنبيهات."
+        />
+        <TextField
+          label="رابط مجموعة الواتساب"
+          icon="whatsapp"
+          full
+          type="url"
+          dir="ltr"
+          value={form.whatsapp}
+          onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+          placeholder="https://chat.whatsapp.com/…"
+          hint="يُستخدم في زر «دعوة الواتساب» عند كتابة رسالة، ومنه يُنشأ الباركود. لو أعدت تعيين الرابط من واتساب، حدّثه هنا."
         />
       </div>
       <div className="tpl-actions">

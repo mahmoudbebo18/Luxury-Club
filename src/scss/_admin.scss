@@ -1355,6 +1355,38 @@ $side-w: 264px;
   }
 }
 
+.mail-invite {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--sand-50);
+
+  > img {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+  }
+
+  > span {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    color: var(--ink);
+    font-size: 0.92rem;
+  }
+
+  small {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+}
+
 .mail-preview {
   overflow: hidden;
   border-radius: var(--r-md);
