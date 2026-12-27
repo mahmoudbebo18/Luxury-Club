@@ -21,8 +21,19 @@ function spaFallback(): Plugin {
   };
 }
 
+// The *.pages.dev addresses (the old preview link included) send people to the real site, on the same page.
+// They use the live database, so nobody should work from them. Remove this to test on a preview again.
+function officialDomain(): Plugin {
+  const script = "if(/\\.pages\\.dev$/.test(location.hostname))location.replace('https://dasman.the-luxury-club.com'+location.pathname+location.search+location.hash)";
+  return {
+    name: 'dasman-official-domain',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'script', children: script, injectTo: 'head-prepend' }],
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), spaFallback()],
+  plugins: [react(), spaFallback(), officialDomain()],
   build: {
     rollupOptions: {
       input: Object.fromEntries(pages.map((p) => [p, resolve(import.meta.dirname, `${p}.html`)])),
